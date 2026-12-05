@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Building2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { getIndustries } from "@/lib/data";
 
@@ -35,20 +35,20 @@ export default function IndustriesPage() {
       <section className="py-16 bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {industries.map((ind) => (
-              <div key={ind.slug} className="border border-[#DDE5DF] bg-white p-6 flex flex-col justify-between">
+            {industries.map((ind, idx) => (
+              <div
+                key={ind.slug}
+                className="rounded-2xl border border-[#DDE5DF] bg-white p-6 flex flex-col justify-between hover:border-[#176B3A] transition-colors"
+              >
                 <div>
-                  <div className="inline-flex h-10 w-10 items-center justify-center bg-[#F5F8F4] border border-[#DDE5DF] text-[#176B3A]">
-                    <Building2 className="h-5 w-5" />
-                  </div>
-                  <h2 className="mt-4 font-heading text-xl font-bold text-[#202B25]">{ind.name}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#68756D]">{ind.description}</p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-[#EEF3EF]">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#65A844]">
-                    Recommended Focus
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-[#65A844]">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <h2 className="mt-2 font-heading text-xl font-bold text-[#141D18]">{ind.name}</h2>
+                  <p className="mt-3 text-sm leading-relaxed text-[#68756D]">
+                    {ind.description} Services we offer for this sector include{" "}
+                    <span className="font-medium text-[#202B25]">{ind.service_focus}</span>.
                   </p>
-                  <p className="mt-1 text-xs font-medium text-[#103D2B]">{ind.service_focus}</p>
                 </div>
               </div>
             ))}
