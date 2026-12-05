@@ -4,7 +4,9 @@ import path from "node:path";
 
 const DB_PATH = process.env.SQLITE_DB_PATH
   ? path.resolve(process.cwd(), process.env.SQLITE_DB_PATH)
-  : path.resolve(process.cwd(), "data", "ecogreen.db");
+  : process.env.VERCEL
+    ? "/tmp/ecogreen.db"
+    : path.resolve(process.cwd(), "data", "ecogreen.db");
 
 declare global {
   // eslint-disable-next-line no-var

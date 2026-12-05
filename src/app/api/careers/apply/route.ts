@@ -60,7 +60,9 @@ export async function POST(req: NextRequest) {
     }
     if (parsed.data.websiteHoneypot) return NextResponse.json({ ok: true }, { status: 201 });
 
-    const uploadDir = path.resolve(process.cwd(), "data", "uploads", "careers");
+    const uploadDir = process.env.VERCEL
+      ? "/tmp/ecogreen-uploads/careers"
+      : path.resolve(process.cwd(), "data", "uploads", "careers");
     let cvPath: string | null = null;
     let docPath: string | null = null;
 

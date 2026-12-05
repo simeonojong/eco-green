@@ -173,7 +173,9 @@ export async function POST(req: NextRequest) {
 
     // Save private attachments securely (max 5MB each)
     if (uploadedFiles.length > 0) {
-      const uploadDir = path.resolve(process.cwd(), "data", "uploads", "requests");
+      const uploadDir = process.env.VERCEL
+        ? "/tmp/ecogreen-uploads/requests"
+        : path.resolve(process.cwd(), "data", "uploads", "requests");
       fs.mkdirSync(uploadDir, { recursive: true });
       const insertAtt = db.prepare(
         "INSERT INTO request_attachments (service_request_id, file_name, file_path, mime_type, file_size) VALUES (?, ?, ?, ?, ?)"
