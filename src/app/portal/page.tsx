@@ -136,15 +136,15 @@ export default function CustomerPortalPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F9F7]">
-      <header className="bg-[#0D261C] text-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
+      <header className="sticky top-0 z-40 bg-[#0D261C] text-white shadow-xs">
+        <div className="mx-auto max-w-7xl px-4 py-3 sm:py-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-3">
             <Link href="/"><EcogreenLogo variant="light" /></Link>
-            <span className="hidden sm:inline border-l border-white/20 pl-4 text-xs font-semibold uppercase tracking-wider text-[#8FD16A]">
+            <span className="hidden sm:inline border-l border-white/20 pl-3 text-xs font-semibold uppercase tracking-wider text-[#8FD16A]">
               Client Portal
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
             <div className="hidden md:flex items-center gap-2">
               {data.user.avatarUrl ? (
                 <img src={data.user.avatarUrl} alt={data.user.fullName} className="h-7 w-7 rounded-full object-cover border border-white/30" />
@@ -158,57 +158,59 @@ export default function CustomerPortalPage() {
             <InstallAppButton compact />
             <a
               href="/api/reports/pdf?type=customer_ledger"
-              className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1.5 font-semibold text-white hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 border border-white/25 px-2.5 sm:px-3 py-1.5 font-semibold text-white hover:bg-white/10"
             >
               <Printer className="h-3.5 w-3.5 text-[#8FD16A]" />
-              <span>Print Ledger PDF</span>
+              <span className="hidden sm:inline">Print Ledger PDF</span>
+              <span className="sm:hidden">Ledger</span>
             </a>
-            <Link href="/quote" className="bg-[#65A844] px-3.5 py-2 font-semibold text-white hover:bg-[#176B3A]">
-              Request New Service
+            <Link href="/quote" className="bg-[#65A844] px-3 py-1.5 sm:px-3.5 sm:py-2 font-semibold text-white hover:bg-[#176B3A]">
+              <span className="hidden sm:inline">Request New Service</span>
+              <span className="sm:hidden">+ Service</span>
             </Link>
-            <button onClick={handleLogout} className="inline-flex items-center gap-1 text-white/75 hover:text-white">
+            <button onClick={handleLogout} className="inline-flex items-center gap-1 text-white/75 hover:text-white px-1">
               <LogOut className="h-4 w-4" />
-              <span>Sign Out</span>
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      <main className="mx-auto max-w-7xl px-4 py-5 sm:py-8 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
         {notice && (
-          <div className="border border-[#176B3A] bg-white px-4 py-3 text-xs font-medium text-[#0D261C] flex items-center justify-between">
+          <div className="border border-[#176B3A] bg-white px-4 py-3 text-xs font-medium text-[#0D261C] flex items-center justify-between gap-2">
             <span>{notice}</span>
-            <button onClick={() => setNotice("")} className="text-[#68756D]">Dismiss</button>
+            <button onClick={() => setNotice("")} className="text-[#68756D] shrink-0">Dismiss</button>
           </div>
         )}
 
         {/* Top Account Financial Overview Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="border border-[#DCE3DE] bg-white p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#68756D]">Total Billed</p>
-            <p className="mt-1.5 font-heading text-2xl font-extrabold text-[#0D261C]">{fmt(data.financialSummary.totalBilled)}</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="border border-[#DCE3DE] bg-white p-3.5 sm:p-5">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#68756D]">Total Billed</p>
+            <p className="mt-1 sm:mt-1.5 font-heading text-lg sm:text-2xl font-extrabold text-[#0D261C] truncate">{fmt(data.financialSummary.totalBilled)}</p>
           </div>
-          <div className="border border-[#DCE3DE] bg-white p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#176B3A]">Payments Made</p>
-            <p className="mt-1.5 font-heading text-2xl font-extrabold text-[#176B3A]">{fmt(data.financialSummary.totalPaid)}</p>
+          <div className="border border-[#DCE3DE] bg-white p-3.5 sm:p-5">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#176B3A]">Payments Made</p>
+            <p className="mt-1 sm:mt-1.5 font-heading text-lg sm:text-2xl font-extrabold text-[#176B3A] truncate">{fmt(data.financialSummary.totalPaid)}</p>
           </div>
-          <div className="border border-[#DCE3DE] bg-white p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#68756D]">Balance Remaining</p>
-            <p className="mt-1.5 font-heading text-2xl font-extrabold text-[#0D261C]">{fmt(data.financialSummary.totalBalance)}</p>
+          <div className="border border-[#DCE3DE] bg-white p-3.5 sm:p-5">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#68756D]">Balance Left</p>
+            <p className="mt-1 sm:mt-1.5 font-heading text-lg sm:text-2xl font-extrabold text-[#0D261C] truncate">{fmt(data.financialSummary.totalBalance)}</p>
           </div>
-          <div className={`border p-5 ${data.financialSummary.overdueAmount > 0 ? "border-red-200 bg-red-50/70" : "border-[#DCE3DE] bg-white"}`}>
-            <p className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${data.financialSummary.overdueAmount > 0 ? "text-red-700" : "text-[#68756D]"}`}>
-              {data.financialSummary.overdueAmount > 0 && <AlertTriangle className="h-3.5 w-3.5" />}
+          <div className={`border p-3.5 sm:p-5 ${data.financialSummary.overdueAmount > 0 ? "border-red-200 bg-red-50/70" : "border-[#DCE3DE] bg-white"}`}>
+            <p className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${data.financialSummary.overdueAmount > 0 ? "text-red-700" : "text-[#68756D]"}`}>
+              {data.financialSummary.overdueAmount > 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
               Due / Overdue
             </p>
-            <p className={`mt-1.5 font-heading text-2xl font-extrabold ${data.financialSummary.overdueAmount > 0 ? "text-red-700" : "text-[#0D261C]"}`}>
+            <p className={`mt-1 sm:mt-1.5 font-heading text-lg sm:text-2xl font-extrabold truncate ${data.financialSummary.overdueAmount > 0 ? "text-red-700" : "text-[#0D261C]"}`}>
               {fmt(data.financialSummary.overdueAmount)}
             </p>
           </div>
         </div>
 
-        {/* Portal Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-[#DCE3DE] pb-3">
+        {/* Portal Navigation Tabs (Horizontal Scrollable on Phone) */}
+        <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-2 border-b border-[#DCE3DE] pb-3 -mx-4 px-4 sm:mx-0 sm:px-0">
           {[
             { id: "jobs", label: `Jobs & Retainers (${jobs.length})`, icon: Briefcase },
             { id: "billing", label: `Payments & Ledger (${data.payments.length})`, icon: DollarSign },
@@ -225,7 +227,7 @@ export default function CustomerPortalPage() {
               <button
                 key={t.id}
                 onClick={() => setTab(t.id as typeof tab)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border ${
+                className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border whitespace-nowrap shrink-0 ${
                   tab === t.id
                     ? "bg-[#0D261C] text-white border-[#0D261C]"
                     : "bg-white text-[#25312B] border-[#DCE3DE] hover:border-[#176B3A]"

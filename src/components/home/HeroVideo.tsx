@@ -97,37 +97,37 @@ export function HeroVideo({ establishedYear, phonePrimary }: HeroVideoProps) {
         />
 
         {/* Hero Foreground Content */}
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-20 pb-14 sm:pt-24 sm:pb-16 flex-1 flex items-center">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center w-full">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-10 sm:pt-20 sm:pb-14 lg:pt-24 lg:pb-16 flex-1 flex items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
             {/* Left: Crisp Architectural Copy */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#8FD16A]">
-                <span className="h-2 w-2 bg-[#65A844]" />
+            <div className="lg:col-span-7 space-y-4 sm:space-y-6">
+              <div className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-[#8FD16A]">
+                <span className="h-2 w-2 bg-[#65A844] shrink-0" />
                 <span>Liberian-Owned Environmental Agency &bull; Est. {establishedYear}</span>
               </div>
 
-              <h1 className="font-heading text-4xl sm:text-5xl lg:text-[3.75rem] font-extrabold tracking-tight text-white leading-[1.05]">
+              <h1 className="font-heading text-3xl sm:text-5xl lg:text-[3.75rem] font-extrabold tracking-tight text-white leading-[1.08]">
                 Waste Management &amp; Environmental Solutions for Liberia.
               </h1>
 
-              <p className="text-base sm:text-lg leading-relaxed text-white/85 max-w-xl">
+              <p className="text-sm sm:text-lg leading-relaxed text-white/85 max-w-xl">
                 ECO-GREEN Environmental &amp; Waste Solutions Inc. delivers integrated waste
                 logistics, medical and hazardous waste handling, EPA-aligned environmental
                 consultancy, vector control, and institutional sanitation across Monrovia and
                 beyond.
               </p>
 
-              <div className="pt-3 flex flex-wrap items-center gap-3.5">
+              <div className="pt-2 sm:pt-3 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
                 <a
                   href="#get-started"
-                  className="inline-flex items-center gap-2 bg-[#65A844] px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#176B3A] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 bg-[#65A844] px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#176B3A] transition-colors"
                 >
                   <span>Get Started</span>
                   <ArrowRight className="h-4 w-4" />
                 </a>
                 <Link
                   href="/quote"
-                  className="inline-flex items-center gap-2 border border-white/50 bg-white/5 backdrop-blur-xs px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-white hover:text-[#0D261C] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 border border-white/50 bg-white/5 backdrop-blur-xs px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-white hover:text-[#0D261C] transition-colors"
                 >
                   <span>Request a Quotation</span>
                   <ArrowUpRight className="h-4 w-4" />

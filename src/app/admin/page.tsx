@@ -27,6 +27,8 @@ import {
   KeyRound,
   MessageCircle,
   Printer,
+  Menu,
+  X,
 } from "lucide-react";
 import { EcogreenLogo } from "@/components/brand/EcogreenLogo";
 import { FinanceAndAccountsPanel } from "@/components/admin/FinanceAndAccountsPanel";
@@ -80,6 +82,7 @@ export default function AdminDashboardPage() {
     permissions?: string[];
   } | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
 
@@ -328,15 +331,91 @@ export default function AdminDashboardPage() {
 
   const metrics = (overview?.metrics || {}) as Record<string, number>;
 
+  const activeNavLabel = navItems.find((n) => n.id === tab)?.label || "Administration";
+
+  function selectTab(nextTab: TabId) {
+    setTab(nextTab);
+    setMobileNavOpen(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#F5F8F4] flex flex-col lg:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full lg:w-64 bg-[#103D2B] text-white shrink-0 flex flex-col">
-        <div className="p-5 border-b border-white/10 flex items-center justify-between">
-          <Link href="/"><EcogreenLogo variant="light" /></Link>
-          <Link href="/" title="View Public Site" className="text-white/60 hover:text-white">
+      {/* Mobile Sticky Top App Bar */}
+      <div className="lg:hidden sticky top-0 z-40 bg-[#103D2B] text-white px-4 h-14 flex items-center justify-between border-b border-white/10 shadow-sm">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+            className="h-9 w-9 rounded-lg bg-white/10 flex items-center justify-center text-white hover:bg-white/20 shrink-0"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8FD16A] leading-none">
+              ECOgreen Admin
+            </p>
+            <p className="text-sm font-bold text-white truncate mt-0.5">{activeNavLabel}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            href="/"
+            title="Public Website"
+            className="h-9 w-9 rounded-lg bg-white/10 flex items-center justify-center text-white/85 hover:bg-white/20"
+          >
             <ExternalLink className="h-4 w-4" />
           </Link>
+          <button
+            type="button"
+            onClick={() => selectTab("account")}
+            title="My Profile"
+            className="h-9 w-9 rounded-full overflow-hidden border border-white/30 bg-[#176B3A] flex items-center justify-center text-xs font-bold text-white"
+          >
+            {user?.avatarUrl ? (
+              <img src={user.avatarUrl} alt={user.fullName} className="h-full w-full object-cover" />
+            ) : (
+              (user?.fullName || "E").charAt(0).toUpperCase()
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Slide-Over Backdrop */}
+      {mobileNavOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar (Fixed Drawer on Mobile, Static Sidebar on Desktop) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[84vw] lg:static lg:w-64 bg-[#103D2B] text-white shrink-0 flex flex-col transform transition-transform duration-200 ease-out ${
+          mobileNavOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
+      >
+        <div className="p-5 border-b border-white/10 flex items-center justify-between">
+          <Link href="/" onClick={() => setMobileNavOpen(false)}>
+            <EcogreenLogo variant="light" />
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/" title="View Public Site" className="hidden lg:inline text-white/60 hover:text-white">
+              <ExternalLink className="h-4 w-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close navigation menu"
+              className="lg:hidden h-8 w-8 rounded-lg bg-white/10 flex items-center justify-center text-white hover:bg-white/20"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
@@ -346,8 +425,8 @@ export default function AdminDashboardPage() {
             return (
               <button
                 key={item.id}
-                onClick={() => setTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium text-left transition-colors ${
+                onClick={() => selectTab(item.id)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-medium text-left transition-colors ${
                   active ? "bg-[#176B3A] text-white" : "text-white/75 hover:bg-white/5 hover:text-white"
                 }`}
               >
@@ -384,9 +463,9 @@ export default function AdminDashboardPage() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-[#DDE5DF] px-6 py-4 flex items-center justify-between">
+        <header className="hidden lg:flex bg-white border-b border-[#DDE5DF] px-6 py-4 items-center justify-between">
           <h1 className="font-heading text-lg font-bold text-[#103D2B]">
-            {navItems.find((n) => n.id === tab)?.label}
+            {activeNavLabel}
           </h1>
           {toast && (
             <span className="inline-flex items-center gap-1.5 bg-[#F5F8F4] border border-[#176B3A] px-3 py-1.5 text-xs font-semibold text-[#103D2B]">
@@ -396,7 +475,14 @@ export default function AdminDashboardPage() {
           )}
         </header>
 
-        <main className="p-6 space-y-6 flex-1 overflow-x-auto">
+        {toast && (
+          <div className="lg:hidden mx-4 mt-3 flex items-center gap-1.5 bg-white border border-[#176B3A] px-3 py-2 text-xs font-semibold text-[#103D2B] shadow-xs">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#176B3A] shrink-0" />
+            <span>{toast}</span>
+          </div>
+        )}
+
+        <main className="p-4 sm:p-6 pb-24 lg:pb-6 space-y-6 flex-1 min-w-0 overflow-x-hidden">
           {/* TAB 1: OVERVIEW */}
           {tab === "overview" && (
             <div className="space-y-6">
@@ -1123,6 +1209,47 @@ export default function AdminDashboardPage() {
           )}
         </main>
       </div>
+
+      {/* Mobile Bottom Quick-Navigation Bar */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#DCE3DE] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-15">
+          {[
+            { id: "overview" as TabId, label: "Overview", icon: LayoutDashboard, perm: "dashboard.view" },
+            { id: "finance" as TabId, label: "Finance", icon: DollarSign, perm: "customers.manage" },
+            { id: "chat" as TabId, label: "Chat", icon: MessageCircle, perm: "dashboard.view" },
+            { id: "inquiries" as TabId, label: "Inquiries", icon: Inbox, perm: "inquiries.view" },
+          ]
+            .filter((i) => can(i.perm))
+            .map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selectTab(item.id)}
+                  className={`flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors ${
+                    active ? "text-[#176B3A]" : "text-[#68756D]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            className="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[#68756D]"
+          >
+            <Menu className="h-4 w-4" />
+            <span>Menu</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

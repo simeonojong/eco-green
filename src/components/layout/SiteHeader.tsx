@@ -35,7 +35,7 @@ export function SiteHeader({ settings, services, whatsappUrl }: SiteHeaderProps)
       {/* Thin Utility Top Bar */}
       <div className="bg-[#0D261C] text-white/80 text-[11px]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div className="hidden sm:flex flex-wrap items-center gap-x-5 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-3 w-3 text-[#8FD16A]" />
               {settings.operating_hours}
@@ -45,7 +45,7 @@ export function SiteHeader({ settings, services, whatsappUrl }: SiteHeaderProps)
               Crown Prince Plaza, Congo Town, Monrovia
             </span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-3 sm:gap-4">
             {settings.phone_primary && (
               <a
                 href={`tel:${settings.phone_primary.replace(/\s+/g, "")}`}
