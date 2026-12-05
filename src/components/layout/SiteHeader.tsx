@@ -109,17 +109,31 @@ export function SiteHeader({ settings, services, whatsappUrl }: SiteHeaderProps)
                     <ChevronDown className="h-3 w-3 opacity-75" />
                   </Link>
                   {servicesOpen && (
-                    <div className="absolute left-0 top-full pt-2 w-80">
-                      <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-xl p-2">
-                        <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#68756D]">
-                          Our 7 Core Services
+                    <div className="absolute left-0 top-full pt-2 w-88">
+                      <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-xl p-2.5">
+                        <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#176B3A]">
+                          Waste &amp; Environmental Solutions
                         </div>
-                        {services.map((s) => (
+                        {services.slice(0, 4).map((s) => (
                           <Link
                             key={s.slug}
                             href={`/services/${s.slug}`}
                             onClick={() => setServicesOpen(false)}
-                            className="block rounded-xl px-3 py-2 text-xs font-medium text-[#202B25] hover:bg-[#F5F8F4] hover:text-[#176B3A] transition-colors"
+                            className="block rounded-xl px-3 py-2 text-xs font-semibold text-[#141D18] hover:bg-[#F5F8F4] hover:text-[#176B3A] transition-colors"
+                          >
+                            {s.name}
+                          </Link>
+                        ))}
+                        <div className="my-1.5 border-t border-[#EEF3EF]" />
+                        <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#68756D]">
+                          Facility &amp; Institutional Sanitation
+                        </div>
+                        {services.slice(4).map((s) => (
+                          <Link
+                            key={s.slug}
+                            href={`/services/${s.slug}`}
+                            onClick={() => setServicesOpen(false)}
+                            className="block rounded-xl px-3 py-1.5 text-xs font-medium text-[#68756D] hover:bg-[#F5F8F4] hover:text-[#176B3A] transition-colors"
                           >
                             {s.name}
                           </Link>
@@ -128,9 +142,9 @@ export function SiteHeader({ settings, services, whatsappUrl }: SiteHeaderProps)
                         <Link
                           href="/corporate"
                           onClick={() => setServicesOpen(false)}
-                          className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#176B3A] hover:bg-[#F5F8F4]"
+                          className="flex items-center justify-between rounded-xl bg-[#F5F8F4] px-3 py-2 text-xs font-bold text-[#176B3A] hover:bg-[#176B3A] hover:text-white transition-colors"
                         >
-                          <span>Corporate &amp; Building-Level Contracts</span>
+                          <span>Corporate &amp; Municipal Contracts</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
@@ -208,7 +222,23 @@ export function SiteHeader({ settings, services, whatsappUrl }: SiteHeaderProps)
               </Link>
               {link.hasDropdown && (
                 <div className="ml-3 mb-2 space-y-1 border-l-2 border-[#65A844]/40 pl-3">
-                  {services.map((s) => (
+                  <p className="pt-1 text-[10px] font-bold uppercase tracking-wider text-[#176B3A]">
+                    Waste &amp; Environmental Solutions
+                  </p>
+                  {services.slice(0, 4).map((s) => (
+                    <Link
+                      key={s.slug}
+                      href={`/services/${s.slug}`}
+                      onClick={() => setMobileOpen(false)}
+                      className="block py-1.5 text-xs font-medium text-[#141D18] hover:text-[#176B3A]"
+                    >
+                      {s.name}
+                    </Link>
+                  ))}
+                  <p className="pt-2 text-[10px] font-bold uppercase tracking-wider text-[#68756D]">
+                    Facility &amp; Institutional Sanitation
+                  </p>
+                  {services.slice(4).map((s) => (
                     <Link
                       key={s.slug}
                       href={`/services/${s.slug}`}
@@ -221,9 +251,9 @@ export function SiteHeader({ settings, services, whatsappUrl }: SiteHeaderProps)
                   <Link
                     href="/corporate"
                     onClick={() => setMobileOpen(false)}
-                    className="block py-1.5 text-xs font-semibold text-[#176B3A]"
+                    className="block pt-2 pb-1 text-xs font-bold text-[#176B3A]"
                   >
-                    Corporate Contracts
+                    Corporate &amp; Municipal Contracts
                   </Link>
                 </div>
               )}

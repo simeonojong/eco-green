@@ -123,9 +123,10 @@ export default function HomePage() {
           </h1>
 
           <p className="mx-auto mt-5 max-w-xl text-sm sm:text-base leading-relaxed text-[#68756D]">
-            Professional cleaning, janitorial care, facility maintenance, fumigation, environmental
-            consultancy, and sustainable waste management for homes, businesses, and institutions
-            across Monrovia and Liberia.
+            Liberia&apos;s trusted waste management and environmental solutions agency — delivering
+            integrated waste logistics, medical &amp; hazardous waste handling, EPA-aligned
+            environmental consultancy, vector control, and institutional sanitation across Monrovia
+            and beyond.
           </p>
 
           {/* Dual Pill CTAs matching sample */}
@@ -193,9 +194,10 @@ export default function HomePage() {
               About Us<span className="text-[#65A844]">.</span>
             </h2>
             <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#68756D]">
-              Ecogreen is a Liberian-owned professional cleaning, facility management, and waste
-              management company dedicated to promoting cleanliness, environmental sustainability,
-              and healthier communities across Monrovia and beyond.
+              ECO-GREEN Environmental &amp; Waste Solutions Inc. is a 100% Liberian-owned waste
+              management and environmental solutions agency dedicated to responsible waste
+              logistics, regulatory environmental safeguards, public health protection, and cleaner
+              communities across Monrovia and Liberia.
             </p>
           </div>
 
@@ -205,9 +207,9 @@ export default function HomePage() {
                 Mission<span className="text-[#141D18]">.</span>
               </h3>
               <p className="text-sm leading-relaxed text-[#68756D]">
-                To provide <strong className="text-[#202B25]">reliable, professional, and environmentally friendly</strong>{" "}
-                cleaning and waste management services that create clean, safe, and healthy spaces
-                for homes, businesses, and institutions across Liberia.
+                To deliver <strong className="text-[#202B25]">reliable, compliant, and environmentally responsible</strong>{" "}
+                waste management, environmental consultancy, and institutional sanitation solutions
+                that create cleaner, safer, and healthier spaces across Liberia.
               </p>
             </div>
             <div className="space-y-3">
@@ -215,9 +217,9 @@ export default function HomePage() {
                 Vision<span className="text-[#141D18]">.</span>
               </h3>
               <p className="text-sm leading-relaxed text-[#68756D]">
-                To be Liberia&apos;s <strong className="text-[#202B25]">most trusted and leading</strong>{" "}
-                cleaning and waste management company, recognized for professionalism, quality,
-                environmental responsibility, and operational excellence.
+                To be Liberia&apos;s <strong className="text-[#202B25]">leading waste management and environmental solutions agency</strong>,
+                recognized for operational discipline, environmental stewardship, regulatory
+                excellence, and smart urban sanitation.
               </p>
             </div>
           </div>
@@ -249,7 +251,7 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {services.map((service, idx) => {
               const Icon = SERVICE_ICONS[service.icon_name] || Sparkles;
-              const isHighlighted = idx === 0 || idx === 2;
+              const isHighlighted = idx === 0 || idx === 1;
               return (
                 <Link
                   key={service.slug}

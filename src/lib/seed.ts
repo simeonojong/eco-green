@@ -127,8 +127,8 @@ export function ensureSeeded() {
   const services = [
     {
       slug: "janitorial-office-cleaning",
-      name: "Janitorial & Office Cleaning Services",
-      pillar: "Environmental Health & Facility Care",
+      name: "Corporate Janitorial & Sanitation Services",
+      pillar: "Environmental Health & Sanitation",
       short_description:
         "Trained, uniformed sanitation personnel providing routine daily office upkeep, washroom hygiene management, and supervised commercial cleaning.",
       overview:
@@ -174,8 +174,8 @@ export function ensureSeeded() {
     },
     {
       slug: "deep-cleaning",
-      name: "Deep Cleaning Services",
-      pillar: "Environmental Health & Facility Care",
+      name: "Industrial & Post-Construction Deep Sanitization",
+      pillar: "Environmental Health & Sanitation",
       short_description:
         "Comprehensive, intensive sanitization for residential properties, offices, post-construction sites, kitchens, bathrooms, and move-in/move-out transitions.",
       overview:
@@ -222,7 +222,7 @@ export function ensureSeeded() {
     },
     {
       slug: "waste-collection-disposal",
-      name: "Waste Collection & Disposal",
+      name: "Integrated Waste Management & Disposal",
       pillar: "Integrated Waste Management",
       short_description:
         "Safe, compliant collection, compactor haulage, and responsible disposal across domestic, municipal, commercial, medical, and hazardous waste streams.",
@@ -268,7 +268,7 @@ export function ensureSeeded() {
     },
     {
       slug: "building-pickup-cleanup",
-      name: "Building Pick-Up & Cleanup Services",
+      name: "Building-Level & Commercial Waste Haulage",
       pillar: "Integrated Waste Management",
       short_description:
         "Dedicated building-level waste collection contracts, commercial plaza clearance, and approved non-hazardous debris removal.",
@@ -313,8 +313,8 @@ export function ensureSeeded() {
     },
     {
       slug: "facility-cleaning-maintenance",
-      name: "Facility Cleaning & Maintenance",
-      pillar: "Environmental Health & Facility Care",
+      name: "Institutional Facility Sanitation & Maintenance",
+      pillar: "Environmental Health & Sanitation",
       short_description:
         "Integrated commercial facility upkeep, common-area sanitation, scheduled property inspections, and recurring maintenance supervision.",
       overview:
@@ -359,8 +359,8 @@ export function ensureSeeded() {
     },
     {
       slug: "fumigation-pest-control",
-      name: "Fumigation & Pest Control",
-      pillar: "Environmental Health & Facility Care",
+      name: "Fumigation & Vector Control (IVM)",
+      pillar: "Environmental Health & Sanitation",
       short_description:
         "Integrated Vector and Pest Management (IVM) utilizing environmentally approved, low-toxicity treatments for containers, warehouses, offices, and homes.",
       overview:
