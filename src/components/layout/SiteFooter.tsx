@@ -114,7 +114,30 @@ export function SiteFooter({ settings, services, whatsappUrl }: SiteFooterProps)
 
         {/* Bottom Copyright & Legal Bar */}
         <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 px-2 text-xs text-[#68756D]">
-          <p>&copy; {year} {settings.legal_name}. All rights reserved.</p>
+          <div className="flex flex-col sm:flex-row items-center gap-x-3 gap-y-1 text-center sm:text-left">
+            <p>&copy; {year} {settings.legal_name}. All rights reserved.</p>
+            <span className="hidden sm:inline text-[#CBD6CE]">|</span>
+            <p>
+              Built by{" "}
+              <a
+                href="https://www.facebook.com/search/top?q=SouMed%20Technologies%20Global"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#176B3A] hover:underline"
+              >
+                SouMed Technologies
+              </a>
+              {" · "}
+              <a
+                href="https://wa.me/231880755412?text=Hello%20SouMed%20Technologies%2C%20I%20saw%20the%20Ecogreen%20website%20and%20would%20like%20to%20connect."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#202B25] hover:text-[#176B3A] hover:underline"
+              >
+                WhatsApp: 0880755412
+              </a>
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-5">
             <Link href="/privacy" className="hover:text-[#176B3A]">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-[#176B3A]">Terms &amp; Conditions</Link>
