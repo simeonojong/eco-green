@@ -2,27 +2,22 @@ import React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  CheckCircle2,
+  Phone,
+  Sparkles,
   ShieldCheck,
-  Clock,
-  Leaf,
-  ClipboardCheck,
-  Users,
+  Truck,
+  PackageCheck,
   Building2,
+  Bug,
+  Leaf,
+  Users,
+  Clock,
+  ClipboardCheck,
   Award,
-  PhoneCall,
+  CheckCircle2,
   MapPin,
-  Briefcase,
-  Landmark,
-  Globe,
-  HeartPulse,
-  GraduationCap,
-  Hotel,
-  Home,
-  ShoppingBag,
-  HardHat,
-  Factory,
   MessageCircle,
+  Recycle,
 } from "lucide-react";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
@@ -38,19 +33,14 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const INDUSTRY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  Briefcase,
-  Landmark,
-  Globe,
-  HeartPulse,
-  GraduationCap,
-  Hotel,
-  Home,
-  ShoppingBag,
+const SERVICE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  Sparkles,
+  ShieldCheck,
+  Truck,
+  PackageCheck,
   Building2,
-  HardHat,
-  Users,
-  Factory,
+  Bug,
+  Leaf,
 };
 
 export default function HomePage() {
@@ -62,502 +52,295 @@ export default function HomePage() {
   const faqs = getPublishedFaqs();
   const whatsappUrl = buildWhatsAppLink(settings);
 
-  const whyChoose = [
+  const features = [
     {
       icon: Users,
-      title: "Trained & Supervised Professionals",
-      desc: "Uniformed, vetted field teams operating under active on-site quality supervision.",
-    },
-    {
-      icon: Clock,
-      title: "Reliable & Timely Service Delivery",
-      desc: "Scheduled janitorial, deep cleaning, and 7-day waste routes executed without interruption.",
-    },
-    {
-      icon: Leaf,
-      title: "Environmentally Responsible Practices",
-      desc: "Compliant disposal at MCC-approved sites, waste segregation, and low-toxicity treatments.",
-    },
-    {
-      icon: ClipboardCheck,
-      title: "Customized Service Solutions",
-      desc: "Tailored residential, corporate, building-level, and institutional agreements.",
+      title: "Trained & Supervised Teams",
+      desc: "Uniformed, vetted Liberian professionals operating under active on-site supervision.",
     },
     {
       icon: ShieldCheck,
-      title: "Commitment to Health & Safety",
-      desc: "Strict PPE standards, safe fumigation re-entry protocols, and bio-hazard containment.",
+      title: "MCC PPP Authorized",
+      desc: "Officially designated collector under the Monrovia City Corporation framework for District 7, Zone 1.",
     },
     {
-      icon: Building2,
-      title: "Residential & Commercial Capabilities",
-      desc: "Equipped for private homes, corporate plazas, hospitals, ministries, and industrial yards.",
+      icon: ClipboardCheck,
+      title: "Tailored Contracts",
+      desc: "Flexible residential, corporate, multi-site, and locked-price building-level agreements.",
+    },
+    {
+      icon: Leaf,
+      title: "Responsible Disposal",
+      desc: "Compliant haulage to approved sites, waste segregation, and low-toxicity vector control.",
+    },
+    {
+      icon: Clock,
+      title: "Timely & Reliable",
+      desc: "Consistent daily, weekly, or scheduled pickups and janitorial shifts without interruption.",
     },
     {
       icon: Award,
-      title: "Customer-Focused Operations",
-      desc: "Transparent quotations, responsive communication, and dedicated account oversight.",
+      title: "Health & Safety First",
+      desc: "Full PPE standards, manifest-tracked medical waste, and strict fumigation re-entry protocols.",
+    },
+    {
+      icon: Building2,
+      title: "Residential & Commercial",
+      desc: "Equipped for private homes, commercial plazas, hospitals, ministries, and industrial yards.",
     },
     {
       icon: CheckCircle2,
-      title: "Professional Quality Control",
-      desc: "Documented service checklists, chain-of-custody records, and monthly client reporting.",
+      title: "Accountable Reporting",
+      desc: "Transparent quotations, documented checklists, and monthly reporting for institutional clients.",
     },
   ];
 
   const processSteps = [
-    {
-      num: "01",
-      title: "Contact Us",
-      desc: "Tell us about your cleaning, facility maintenance, fumigation, or waste management requirements.",
-    },
-    {
-      num: "02",
-      title: "Site Assessment",
-      desc: "Our operations team evaluates your property, waste streams, and scheduling needs on-site.",
-    },
-    {
-      num: "03",
-      title: "Customized Proposal",
-      desc: "We prepare a clear, itemized quotation and suitable service plan in USD or LRD.",
-    },
-    {
-      num: "04",
-      title: "Service Delivery",
-      desc: "Our uniformed team delivers the agreed services with professional supervision and quality audits.",
-    },
+    { num: "01", title: "Contact Us", desc: "Share your cleaning, fumigation, or waste collection requirements online or by phone." },
+    { num: "02", title: "Site Assessment", desc: "Our operations team inspects your property and waste streams to size the solution." },
+    { num: "03", title: "Customized Proposal", desc: "Receive a clear, itemized quotation in USD or LRD tailored to your schedule." },
+    { num: "04", title: "Service Delivery", desc: "Our uniformed crew executes your service plan with ongoing quality supervision." },
   ];
 
   return (
     <PublicShell>
-      {/* Section 3: Hero Section */}
-      <section className="relative bg-[#103D2B] text-white overflow-hidden">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center py-16 lg:py-24">
-            <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex items-center gap-2 border border-white/20 bg-white/5 px-3.5 py-1.5 text-xs font-medium tracking-wide text-[#8FD16A]">
-                <span>100% LIBERIAN-OWNED</span>
-                <span className="text-white/30">•</span>
-                <span>ESTABLISHED {settings.established_year}</span>
-                <span className="text-white/30">•</span>
-                <span>MONROVIA, LIBERIA</span>
-              </div>
+      {/* HERO SECTION — Clean Centered White Editorial Layout (matching sample) */}
+      <section className="bg-white pt-12 pb-16 sm:pt-16 sm:pb-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 text-center">
+          <h1 className="mx-auto max-w-3xl font-heading text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-[#141D18] leading-[1.1]">
+            Cleaner Spaces{" "}
+            <span className="inline-flex align-middle items-center justify-center rounded-2xl bg-[#65A844]/15 p-2 text-[#176B3A] mx-1">
+              <Recycle className="h-7 w-7 sm:h-9 sm:w-9" />
+            </span>{" "}
+            for
+            <br />
+            Healthier Communities<span className="text-[#65A844]">.</span>
+          </h1>
 
-              <h1 className="font-heading text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold leading-[1.08] tracking-tight text-white">
-                {settings.slogan}
-              </h1>
+          <p className="mx-auto mt-5 max-w-xl text-sm sm:text-base leading-relaxed text-[#68756D]">
+            Professional cleaning, janitorial care, facility maintenance, fumigation, environmental
+            consultancy, and sustainable waste management for homes, businesses, and institutions
+            across Monrovia and Liberia.
+          </p>
 
-              <p className="text-base sm:text-lg leading-relaxed text-white/80 max-w-xl">
-                Professional cleaning, facility maintenance, environmental consultancy, and
-                sustainable waste management solutions for homes, businesses, and institutions
-                across Liberia.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <Link
-                  href="/quote"
-                  className="inline-flex items-center gap-2 bg-[#65A844] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#176B3A] transition-colors"
-                >
-                  <span>Request a Free Quote</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/services"
-                  className="inline-flex items-center gap-2 border border-white/30 bg-transparent px-6 py-3.5 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
-                >
-                  <span>Explore Our Services</span>
-                </Link>
-              </div>
-
-              {settings.mcc_ppp_designation && (
-                <div className="pt-4 border-t border-white/15 flex items-start gap-3 text-xs text-white/75">
-                  <ShieldCheck className="h-4 w-4 text-[#8FD16A] shrink-0 mt-0.5" />
-                  <span>{settings.mcc_ppp_designation}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="lg:col-span-6">
-              <div className="relative border border-white/15 bg-[#0C2F21]">
-                <img
-                  src="/images/ecogreen/ops-truck-medical-center.jpg"
-                  alt="Ecogreen compactor waste collection truck during active service in Monrovia, Liberia"
-                  className="w-full h-[360px] sm:h-[440px] object-cover"
-                />
-                <div className="bg-[#0B2A1E]/95 border-t border-white/15 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#8FD16A]">
-                      Active Field Operations
-                    </p>
-                    <p className="text-sm text-white/90">
-                      Dedicated fleet &amp; supervised sanitation crews across Monrovia
-                    </p>
-                  </div>
-                  <Link
-                    href="/corporate"
-                    className="text-xs font-semibold text-[#8FD16A] hover:text-white inline-flex items-center gap-1"
-                  >
-                    <span>Corporate Contracts</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 4: Company Introduction */}
-      <section className="py-20 lg:py-24 bg-white border-b border-[#DDE5DF]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-                About Ecogreen
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#202B25] leading-tight">
-                More Than Cleaning. A Commitment to Better Environments.
-              </h2>
-              <p className="text-base leading-relaxed text-[#68756D]">
-                Ecogreen provides professional cleaning and environmental management solutions
-                designed to improve the spaces where people live, work, and do business. Our
-                trained team combines reliability, quality service, and environmental
-                responsibility to deliver solutions tailored to every client&apos;s needs.
-              </p>
-              <p className="text-sm leading-relaxed text-[#68756D]">
-                Headquartered at Crown Prince Plaza in Congo Town, Monrovia, ECO-GREEN
-                Environmental &amp; Waste Solutions Inc. serves households, corporate offices,
-                healthcare centers, schools, NGOs, and government institutions across Liberia.
-              </p>
-
-              <div className="grid grid-cols-2 gap-4 pt-2">
-                <div className="border-l-2 border-[#176B3A] pl-4">
-                  <p className="font-heading text-lg font-bold text-[#103D2B]">4 Pillars</p>
-                  <p className="text-xs text-[#68756D]">Waste, Facility Care, Consultancy &amp; Smart Sanitation</p>
-                </div>
-                <div className="border-l-2 border-[#65A844] pl-4">
-                  <p className="font-heading text-lg font-bold text-[#103D2B]">MCC PPP</p>
-                  <p className="text-xs text-[#68756D]">Authorized Collector — District 7, Zone 1</p>
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <Link
-                  href="/about"
-                  className="inline-flex items-center gap-2 border border-[#176B3A] px-5 py-3 text-sm font-semibold text-[#176B3A] hover:bg-[#176B3A] hover:text-white transition-colors"
-                >
-                  <span>Read More About Us</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 grid grid-cols-2 gap-4">
-              <div className="border border-[#DDE5DF] overflow-hidden">
-                <img
-                  src="/images/ecogreen/ops-truck-crew.jpg"
-                  alt="Ecogreen waste management truck and field crew"
-                  className="h-64 w-full object-cover"
-                  loading="lazy"
-                />
-              </div>
-              <div className="border border-[#DDE5DF] overflow-hidden mt-8">
-                <img
-                  src="/images/ecogreen/ops-fumigation-container.jpg"
-                  alt="Ecogreen PPE technician performing commercial container fumigation"
-                  className="h-64 w-full object-cover"
-                  loading="lazy"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 5: Our Services (7 Core Services) */}
-      <section className="py-20 lg:py-24 bg-[#F5F8F4] border-b border-[#DDE5DF]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-                Our Core Services
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#202B25]">
-                Comprehensive Cleaning, Facility &amp; Environmental Solutions
-              </h2>
-            </div>
+          {/* Dual Pill CTAs matching sample */}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/services"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#176B3A] hover:text-[#103D2B]"
+              href="/quote"
+              className="inline-flex items-center gap-2 rounded-full bg-[#18211C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#176B3A] transition-colors"
             >
-              <span>View Full Service Catalog</span>
+              <span>Request a Free Quote</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
+            {settings.phone_primary ? (
+              <a
+                href={`tel:${settings.phone_primary.replace(/\s+/g, "")}`}
+                className="inline-flex items-center gap-2 rounded-full border border-[#CBD6CE] bg-white px-6 py-3 text-sm font-semibold text-[#18211C] hover:border-[#176B3A] hover:text-[#176B3A] transition-colors"
+              >
+                <Phone className="h-4 w-4 text-[#176B3A]" />
+                <span>Call Now</span>
+              </a>
+            ) : (
+              <Link
+                href="/services"
+                className="inline-flex items-center gap-2 rounded-full border border-[#CBD6CE] bg-white px-6 py-3 text-sm font-semibold text-[#18211C] hover:border-[#176B3A]"
+              >
+                <span>Explore Services</span>
+              </Link>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {services.map((service) => (
-              <article
-                key={service.slug}
-                className="group flex flex-col border border-[#DDE5DF] bg-white hover:border-[#176B3A] transition-colors"
-              >
-                <div className="h-52 w-full overflow-hidden border-b border-[#DDE5DF] bg-[#103D2B]">
-                  <img
-                    src={service.image_url}
-                    alt={service.name}
-                    className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col p-6">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#65A844]">
-                    {service.pillar}
-                  </p>
-                  <h3 className="mt-2 font-heading text-lg font-bold text-[#202B25]">
-                    {service.name}
-                  </h3>
-                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-[#68756D]">
-                    {service.short_description}
-                  </p>
-                  <div className="mt-5 pt-4 border-t border-[#EEF3EF] flex items-center justify-between">
-                    <Link
-                      href={`/services/${service.slug}`}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#176B3A] hover:text-[#103D2B]"
-                    >
-                      <span>Service Details</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                    <Link
-                      href={`/quote?service=${encodeURIComponent(service.name)}`}
-                      className="text-xs font-medium text-[#68756D] hover:text-[#176B3A]"
-                    >
-                      Get Quote
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))}
+          {/* Large Rounded Hero Image — Real Ecogreen Fleet */}
+          <div className="mt-10 overflow-hidden rounded-[1.75rem] border border-[#E3EAE5] bg-[#103D2B] shadow-[0_18px_50px_rgba(16,61,43,0.08)]">
+            <img
+              src="/images/ecogreen/ops-truck-medical-center.jpg"
+              alt="Ecogreen Dongfeng compactor waste collection truck on active duty in Monrovia, Liberia"
+              className="h-[280px] sm:h-[430px] lg:h-[500px] w-full object-cover"
+            />
+          </div>
 
-            {/* Corporate Contract Card */}
-            <article className="flex flex-col justify-between border border-[#103D2B] bg-[#103D2B] p-6 text-white">
-              <div className="space-y-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FD16A]">
+          {/* Verified Credentials & Designations Strip (matching sample trust strip — 100% factual) */}
+          <div className="mt-12 space-y-4">
+            <p className="text-xs font-medium text-[#68756D]">
+              Verified Designations &amp; Partnerships in Liberia
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs font-bold uppercase tracking-wider text-[#202B25]/65">
+              <span>MCC PPP Framework • District 7, Zone 1</span>
+              <span className="hidden sm:inline text-[#CBD6CE]">•</span>
+              <span>ECO-GREEN &times; Armed Forces of Liberia (AFL)</span>
+              <span className="hidden sm:inline text-[#CBD6CE]">•</span>
+              <span>100% Liberian-Owned (Est. {settings.established_year})</span>
+              <span className="hidden sm:inline text-[#CBD6CE]">•</span>
+              <span>Crown Prince Plaza, Monrovia</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ABOUT US + MISSION & VISION — Matching Sample Editorial Split */}
+      <section className="py-16 sm:py-20 bg-white border-t border-[#EEF3EF]">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#65A844]">
+              About Our Company
+            </p>
+            <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-extrabold text-[#141D18]">
+              About Us<span className="text-[#65A844]">.</span>
+            </h2>
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#68756D]">
+              Ecogreen is a Liberian-owned professional cleaning, facility management, and waste
+              management company dedicated to promoting cleanliness, environmental sustainability,
+              and healthier communities across Monrovia and beyond.
+            </p>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 pt-4">
+            <div className="space-y-3">
+              <h3 className="font-heading text-xl font-bold text-[#65A844]">
+                Mission<span className="text-[#141D18]">.</span>
+              </h3>
+              <p className="text-sm leading-relaxed text-[#68756D]">
+                To provide <strong className="text-[#202B25]">reliable, professional, and environmentally friendly</strong>{" "}
+                cleaning and waste management services that create clean, safe, and healthy spaces
+                for homes, businesses, and institutions across Liberia.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <h3 className="font-heading text-xl font-bold text-[#65A844]">
+                Vision<span className="text-[#141D18]">.</span>
+              </h3>
+              <p className="text-sm leading-relaxed text-[#68756D]">
+                To be Liberia&apos;s <strong className="text-[#202B25]">most trusted and leading</strong>{" "}
+                cleaning and waste management company, recognized for professionalism, quality,
+                environmental responsibility, and operational excellence.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              href="/about"
+              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#176B3A] hover:text-[#103D2B]"
+            >
+              <span>Read Full Company Profile &amp; Core Values</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* OUR SERVICES — Signature Green + Deep Charcoal Rounded Cards (matching sample!) */}
+      <section className="py-16 sm:py-20 bg-white">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#65A844]">
+              Four Pillars • Seven Core Services
+            </p>
+            <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-extrabold text-[#141D18]">
+              Our Services<span className="text-[#65A844]">.</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {services.map((service, idx) => {
+              const Icon = SERVICE_ICONS[service.icon_name] || Sparkles;
+              const isHighlighted = idx === 0 || idx === 2;
+              return (
+                <Link
+                  key={service.slug}
+                  href={`/services/${service.slug}`}
+                  className={`group flex flex-col justify-between rounded-[1.5rem] p-7 transition-transform duration-200 hover:-translate-y-1 ${
+                    isHighlighted
+                      ? "bg-[#65A844] text-white"
+                      : "bg-[#18211C] text-white"
+                  }`}
+                >
+                  <div>
+                    <div
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${
+                        isHighlighted
+                          ? "bg-[#141D18] text-[#8FD16A]"
+                          : "bg-white text-[#141D18]"
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <p
+                      className={`mt-6 text-[10px] font-bold uppercase tracking-widest ${
+                        isHighlighted ? "text-white/80" : "text-[#8FD16A]"
+                      }`}
+                    >
+                      {service.pillar}
+                    </p>
+                    <h3 className="mt-1.5 font-heading text-xl font-bold leading-snug">
+                      {service.name}
+                    </h3>
+                    <p
+                      className={`mt-3 text-xs sm:text-sm leading-relaxed ${
+                        isHighlighted ? "text-white/90" : "text-white/70"
+                      }`}
+                    >
+                      {service.short_description}
+                    </p>
+                  </div>
+
+                  <div className="mt-7 pt-4 border-t border-white/15 flex items-center justify-between text-xs font-semibold">
+                    <span>Explore Service</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </Link>
+              );
+            })}
+
+            {/* Corporate & Building-Level Contracts Card */}
+            <Link
+              href="/corporate"
+              className="group flex flex-col justify-between rounded-[1.5rem] border-2 border-dashed border-[#65A844] bg-[#F5F8F4] p-7 text-[#141D18] hover:border-[#176B3A] transition-colors"
+            >
+              <div>
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#176B3A] text-white">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <p className="mt-6 text-[10px] font-bold uppercase tracking-widest text-[#176B3A]">
                   Institutional &amp; Multi-Site
                 </p>
-                <h3 className="font-heading text-2xl font-bold">
+                <h3 className="mt-1.5 font-heading text-xl font-bold leading-snug">
                   Corporate &amp; Building-Level Contracts
                 </h3>
-                <p className="text-sm leading-relaxed text-white/80">
-                  Looking for daily janitorial staffing, unified commercial building waste
-                  collection, or annual facility maintenance across multiple locations?
+                <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#68756D]">
+                  Daily janitorial staffing, locked-price multi-year building waste agreements, and
+                  multi-location environmental management across Liberia.
                 </p>
               </div>
-              <div className="mt-8 space-y-3">
-                <Link
-                  href="/corporate"
-                  className="inline-flex w-full items-center justify-center gap-2 bg-[#65A844] px-5 py-3 text-sm font-semibold text-white hover:bg-[#176B3A] transition-colors"
-                >
-                  <span>Request Corporate Proposal</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+              <div className="mt-7 pt-4 border-t border-[#DDE5DF] flex items-center justify-between text-xs font-bold text-[#176B3A]">
+                <span>Request Corporate Proposal</span>
+                <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 6: Why Choose Ecogreen? */}
-      <section className="py-20 lg:py-24 bg-white border-b border-[#DDE5DF]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl space-y-3 mb-12">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-              Why Choose Ecogreen
-            </p>
-            <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#202B25]">
-              Operational Discipline You Can Measure
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {whyChoose.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title} className="border border-[#DDE5DF] bg-white p-6">
-                  <div className="inline-flex h-10 w-10 items-center justify-center bg-[#F5F8F4] text-[#176B3A] border border-[#DDE5DF]">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 font-heading text-base font-bold text-[#202B25]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#68756D]">{item.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Section 7: Industries We Serve */}
-      <section className="py-20 lg:py-24 bg-[#F5F8F4] border-b border-[#DDE5DF]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-                Industries We Serve
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#202B25]">
-                Tailored Solutions Across 12 Sectors
-              </h2>
-              <p className="text-sm text-[#68756D]">
-                Ecogreen designs compliant cleaning, sanitation, and waste management programs
-                equipped to serve commercial, institutional, public, and residential sectors.
-              </p>
-            </div>
-            <Link
-              href="/industries"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#176B3A] hover:text-[#103D2B]"
-            >
-              <span>Explore All Sectors</span>
-              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {industries.map((ind) => {
-              const Icon = INDUSTRY_ICONS[ind.icon_name] || Building2;
-              return (
-                <div
-                  key={ind.slug}
-                  className="border border-[#DDE5DF] bg-white p-5 hover:border-[#176B3A] transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon className="h-5 w-5 text-[#176B3A] shrink-0" />
-                    <h3 className="font-heading text-sm font-bold text-[#202B25]">{ind.name}</h3>
-                  </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#68756D]">
-                    {ind.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
         </div>
       </section>
 
-      {/* Section 8: How We Work */}
-      <section className="py-20 lg:py-24 bg-white border-b border-[#DDE5DF]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl space-y-3 mb-12">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-              How We Work
-            </p>
-            <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#202B25]">
-              A Clear, Four-Stage Service Process
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {processSteps.map((step) => (
-              <div key={step.num} className="border-t-2 border-[#176B3A] bg-[#F5F8F4] p-6">
-                <span className="font-heading text-3xl font-extrabold text-[#176B3A]/25">
-                  {step.num}
-                </span>
-                <h3 className="mt-2 font-heading text-lg font-bold text-[#202B25]">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#68756D]">{step.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Section 9: Environmental Commitment */}
-      <section className="py-20 lg:py-24 bg-[#103D2B] text-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-5">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8FD16A]">
-                Environmental Commitment
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold leading-tight">
-                A Cleaner Today. A Greener Tomorrow.
-              </h2>
-              <p className="text-base leading-relaxed text-white/80">
-                Environmental stewardship is at the core of our name and our operations. Ecogreen
-                is committed to responsible waste handling, authorized disposal, workplace hygiene,
-                waste segregation awareness, and environmentally conscious cleaning practices across
-                Liberia.
-              </p>
-              <ul className="space-y-2.5 text-sm text-white/85 pt-2">
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#8FD16A] shrink-0" />
-                  <span>Transport strictly to MCC-approved disposal facilities</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#8FD16A] shrink-0" />
-                  <span>Point-of-generation segregation for general, medical, and hazardous waste</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#8FD16A] shrink-0" />
-                  <span>Low-toxicity vector control and full PPE protection for every team member</span>
-                </li>
-              </ul>
-              <div className="pt-3">
-                <Link
-                  href="/sustainability"
-                  className="inline-flex items-center gap-2 bg-[#65A844] px-5 py-3 text-sm font-semibold text-white hover:bg-[#176B3A] transition-colors"
-                >
-                  <span>Our Commitment to a Greener Liberia</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 grid grid-cols-2 gap-4">
-              <img
-                src="/images/ecogreen/ops-medical-waste.jpg"
-                alt="Ecogreen medical waste PPE specialists"
-                className="h-64 w-full object-cover border border-white/15"
-                loading="lazy"
-              />
-              <img
-                src="/images/ecogreen/ops-hazardous-waste.jpg"
-                alt="Ecogreen industrial waste handling operation"
-                className="h-64 w-full object-cover border border-white/15"
-                loading="lazy"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 10: Projects and Service Portfolio (Verified Only) */}
+      {/* VERIFIED OPERATIONS GALLERY (Clean Rounded Grid — matching sample visual rhythm without fake staff profiles) */}
       {Boolean(settings.show_projects) && projects.length > 0 && (
-        <section className="py-20 lg:py-24 bg-white border-b border-[#DDE5DF]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-              <div className="max-w-2xl space-y-3">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-                  Verified Operations &amp; Partnerships
-                </p>
-                <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#202B25]">
-                  Our Work in Action Across Monrovia
-                </h2>
-              </div>
-              <Link
-                href="/projects"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#176B3A] hover:text-[#103D2B]"
-              >
-                <span>View Portfolio</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+        <section className="py-16 sm:py-20 bg-[#F5F8F4] border-y border-[#EBF0EC]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#65A844]">
+                Verified Field Operations
+              </p>
+              <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-extrabold text-[#141D18]">
+                Our Work in Action<span className="text-[#65A844]">.</span>
+              </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {projects.slice(0, 4).map((project) => (
-                <article key={project.slug} className="border border-[#DDE5DF] bg-[#F5F8F4] flex flex-col">
-                  <div className="h-64 overflow-hidden border-b border-[#DDE5DF] bg-[#103D2B]">
+                <article
+                  key={project.slug}
+                  className="overflow-hidden rounded-2xl border border-[#DDE5DF] bg-white flex flex-col"
+                >
+                  <div className="h-56 overflow-hidden bg-[#103D2B]">
                     <img
                       src={project.cover_image}
                       alt={project.title}
@@ -565,44 +348,188 @@ export default function HomePage() {
                       loading="lazy"
                     />
                   </div>
-                  <div className="p-6 flex-1 flex flex-col">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#68756D]">
-                      <span className="font-semibold text-[#176B3A]">{project.service_category}</span>
-                      <span>•</span>
-                      <span>{project.location}</span>
-                    </div>
-                    <h3 className="mt-2 font-heading text-xl font-bold text-[#202B25]">
+                  <div className="p-4 flex-1 flex flex-col">
+                    <h3 className="font-heading text-sm font-bold text-[#141D18] leading-snug">
                       {project.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#68756D] flex-1">
+                    <p className="mt-1 text-[11px] font-medium text-[#176B3A]">
+                      {project.service_category}
+                    </p>
+                    <p className="mt-2 text-xs text-[#68756D] leading-relaxed flex-1">
                       {project.summary}
                     </p>
                   </div>
                 </article>
               ))}
             </div>
+
+            <div className="mt-8 text-center">
+              <Link
+                href="/projects"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#CBD6CE] bg-white px-5 py-2.5 text-xs font-semibold text-[#141D18] hover:border-[#176B3A] hover:text-[#176B3A]"
+              >
+                <span>View Full Verified Portfolio</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
         </section>
       )}
 
-      {/* Section 11: Client Testimonials — Strictly hidden until genuine verified testimonials are added */}
-      {Boolean(settings.show_testimonials) && testimonials.length > 0 && (
-        <section className="py-20 bg-[#F5F8F4] border-b border-[#DDE5DF]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl space-y-3 mb-12">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-                Client Feedback
+      {/* OUR FEATURES / WHY CHOOSE ECOGREEN — Matching Sample Centered 4-Col Minimal Icon Grid */}
+      <section className="py-16 sm:py-20 bg-white">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#65A844]">
+              Why Choose Ecogreen
+            </p>
+            <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-extrabold text-[#141D18]">
+              Our Features<span className="text-[#65A844]">.</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            {features.map((f) => {
+              const Icon = f.icon;
+              return (
+                <div key={f.title} className="text-center px-2">
+                  <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F8F4] text-[#176B3A] border border-[#E3EAE5]">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-4 font-heading text-sm font-bold text-[#141D18]">
+                    {f.title}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-[#68756D]">{f.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW WE WORK & INDUSTRIES WE SERVE */}
+      <section className="py-16 sm:py-20 bg-[#F5F8F4] border-y border-[#EBF0EC]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-16">
+          {/* 4-Stage Process */}
+          <div>
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#65A844]">
+                Simple Onboarding
               </p>
-              <h2 className="font-heading text-3xl font-bold text-[#202B25]">
-                What Our Clients Say
+              <h2 className="mt-2 font-heading text-3xl font-extrabold text-[#141D18]">
+                How We Work<span className="text-[#65A844]">.</span>
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {processSteps.map((step) => (
+                <div key={step.num} className="rounded-2xl border border-[#DDE5DF] bg-white p-6">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#65A844]/15 font-heading text-xs font-extrabold text-[#176B3A]">
+                    {step.num}
+                  </span>
+                  <h3 className="mt-4 font-heading text-base font-bold text-[#141D18]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-[#68756D]">{step.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 12 Industries Pill Cloud */}
+          <div>
+            <div className="text-center max-w-2xl mx-auto mb-8">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#65A844]">
+                Sectors We Are Equipped To Serve
+              </p>
+              <h2 className="mt-2 font-heading text-3xl font-extrabold text-[#141D18]">
+                Industries We Serve<span className="text-[#65A844]">.</span>
+              </h2>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              {industries.map((ind) => (
+                <Link
+                  key={ind.slug}
+                  href="/industries"
+                  className="rounded-full border border-[#DDE5DF] bg-white px-4 py-2 text-xs font-semibold text-[#202B25] hover:border-[#176B3A] hover:text-[#176B3A] transition-colors"
+                >
+                  {ind.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ENVIRONMENTAL COMMITMENT BAND */}
+      <section className="py-16 sm:py-20 bg-white">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-[2rem] bg-[#141D18] text-white p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8FD16A]">
+                Environmental Commitment
+              </p>
+              <h2 className="font-heading text-3xl sm:text-4xl font-extrabold leading-tight">
+                A Cleaner Today. A Greener Tomorrow<span className="text-[#65A844]">.</span>
+              </h2>
+              <p className="text-sm leading-relaxed text-white/75">
+                Every Ecogreen operation prioritizes approved waste disposal, point-of-generation
+                segregation, full PPE protection, and EPA-aligned environmental practices across
+                Liberia.
+              </p>
+              <div className="pt-2 flex flex-wrap gap-3">
+                <Link
+                  href="/sustainability"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#65A844] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#176B3A]"
+                >
+                  <span>Our Commitment to a Greener Liberia</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 text-[#8FD16A]" />
+                    <span>WhatsApp Us</span>
+                  </a>
+                )}
+              </div>
+            </div>
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              <img
+                src="/images/ecogreen/ops-medical-waste.jpg"
+                alt="Ecogreen PPE medical waste team"
+                className="h-44 w-full rounded-2xl object-cover"
+                loading="lazy"
+              />
+              <img
+                src="/images/ecogreen/ops-fumigation-container.jpg"
+                alt="Ecogreen container fumigation technician"
+                className="h-44 w-full rounded-2xl object-cover"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CLIENT TESTIMONIALS — Strictly hidden until genuine verified testimonials are added */}
+      {Boolean(settings.show_testimonials) && testimonials.length > 0 && (
+        <section className="py-16 bg-[#F5F8F4] border-t border-[#EBF0EC]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-10">
+              <h2 className="font-heading text-3xl font-extrabold text-[#141D18]">
+                Client Testimonials<span className="text-[#65A844]">.</span>
               </h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {testimonials.map((t, i) => (
-                <blockquote key={i} className="border border-[#DDE5DF] bg-white p-6 space-y-4">
+                <blockquote key={i} className="rounded-2xl border border-[#DDE5DF] bg-white p-6 space-y-4">
                   <p className="text-sm leading-relaxed text-[#202B25]">&ldquo;{t.feedback}&rdquo;</p>
-                  <footer className="border-t border-[#EEF3EF] pt-4">
-                    <p className="font-heading text-sm font-bold text-[#103D2B]">{t.customer_name}</p>
+                  <footer className="border-t border-[#EEF3EF] pt-3">
+                    <p className="font-heading text-sm font-bold text-[#141D18]">{t.customer_name}</p>
                     {(t.position || t.organization) && (
                       <p className="text-xs text-[#68756D]">
                         {[t.position, t.organization].filter(Boolean).join(", ")}
@@ -616,70 +543,41 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Section 12: Request a Quote CTA Band */}
-      <section className="py-20 bg-[#176B3A] text-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-8 space-y-3">
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold">
-                Let Us Take Care of Your Environment.
-              </h2>
-              <p className="text-base text-white/85 max-w-2xl">
-                Whether you require a one-time cleaning service, container fumigation, or a
-                long-term facility and waste management solution, Ecogreen is ready to discuss your
-                needs.
-              </p>
-            </div>
-            <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
-              <Link
-                href="/quote"
-                className="inline-flex items-center gap-2 bg-white px-6 py-3.5 text-sm font-bold text-[#103D2B] hover:bg-[#F5F8F4] transition-colors"
-              >
-                <span>Request a Free Quote</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 border border-white/40 px-5 py-3.5 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>WhatsApp Us</span>
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 13: Frequently Asked Questions */}
-      <section className="py-20 lg:py-24 bg-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      {/* FAQ SECTION */}
+      <section className="py-16 bg-white border-t border-[#EEF3EF]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-4 space-y-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-                Frequently Asked Questions
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#65A844]">
+                Questions &amp; Answers
               </p>
-              <h2 className="font-heading text-3xl font-bold text-[#202B25]">
-                Answers to Common Questions
+              <h2 className="font-heading text-3xl font-extrabold text-[#141D18]">
+                Frequently Asked Questions<span className="text-[#65A844]">.</span>
               </h2>
-              <p className="text-sm leading-relaxed text-[#68756D]">
-                Need more specific guidance about contracts, site assessments, or specialized waste
-                streams? Contact our Monrovia office directly.
+              <p className="text-sm text-[#68756D]">
+                Let us take care of your environment. Whether you need a one-time deep clean or a
+                long-term facility contract, we are ready to help.
               </p>
-              <div className="pt-2 space-y-2 text-sm text-[#202B25]">
+              <div className="pt-2 space-y-2 text-xs text-[#202B25]">
                 <p className="flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-[#176B3A]" />
-                  <span>Crown Prince Plaza, Congo Town</span>
+                  <span>Crown Prince Plaza, Congo Town, Monrovia</span>
                 </p>
                 {settings.phone_primary && (
                   <p className="flex items-center gap-2">
-                    <PhoneCall className="h-4 w-4 text-[#176B3A]" />
+                    <Phone className="h-4 w-4 text-[#176B3A]" />
                     <span>{settings.phone_primary}</span>
                   </p>
                 )}
+              </div>
+              <div className="pt-2">
+                <Link
+                  href="/quote"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#18211C] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#176B3A]"
+                >
+                  <span>Request a Quote</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
             </div>
             <div className="lg:col-span-8">
