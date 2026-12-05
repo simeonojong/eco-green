@@ -519,5 +519,37 @@ export function initializeSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_quotations_status ON quotations(status);
     CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(scheduled_date);
     CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
+
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      sender_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      sender_role TEXT NOT NULL CHECK (sender_role IN ('customer', 'staff')),
+      sender_name TEXT NOT NULL,
+      message TEXT NOT NULL,
+      is_read_by_admin INTEGER NOT NULL DEFAULT 0,
+      is_read_by_customer INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS lifecycle_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER REFERENCES customers(id) ON DELETE CASCADE,
+      service_request_id INTEGER REFERENCES service_requests(id) ON DELETE SET NULL,
+      job_id INTEGER REFERENCES client_jobs(id) ON DELETE SET NULL,
+      stage TEXT NOT NULL,
+      title TEXT NOT NULL,
+      details TEXT DEFAULT '',
+      actor_name TEXT NOT NULL DEFAULT 'System',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_chat_customer ON chat_messages(customer_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_lifecycle_customer ON lifecycle_events(customer_id, created_at);
   `);
+
+  const userCols = db.prepare("PRAGMA table_info(users)").all() as { name: string }[];
+  if (!userCols.some((c) => c.name === "avatar_url")) {
+    db.exec("ALTER TABLE users ADD COLUMN avatar_url TEXT DEFAULT '';");
+  }
 }

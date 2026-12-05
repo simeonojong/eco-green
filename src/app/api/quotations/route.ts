@@ -7,6 +7,7 @@ import { dispatchNotification } from "@/lib/notifications";
 import { sendBrandedEmail, buildEmailWrapper } from "@/lib/email";
 import { getCompanySettings } from "@/lib/data";
 import { generateQuotationPdf } from "@/lib/pdf";
+import { recordLifecycleEvent } from "@/lib/lifecycle";
 
 const itemSchema = z.object({
   description: z.string().min(2).max(300),
@@ -273,6 +274,14 @@ export async function POST(req: NextRequest) {
     entityType: "quotation",
     entityId: quotationId,
     details: { quoteNumber, totalAmount, currency: d.currency, emailStatus },
+  });
+  recordLifecycleEvent({
+    customerId: resolvedCustomerId,
+    serviceRequestId: d.serviceRequestId || null,
+    stage: d.status === "Sent" ? "Approved" : "Quoted",
+    title: `Quotation ${quoteNumber} ${d.status === "Sent" ? "Approved & Sent" : "Prepared"}`,
+    details: `${d.currency} ${totalAmount.toFixed(2)} — ${d.serviceDescription}`,
+    actorName: user.fullName,
   });
 
   return NextResponse.json(

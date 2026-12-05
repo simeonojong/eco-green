@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, logAudit } from "@/lib/auth";
+import { recordLifecycleEvent } from "@/lib/lifecycle";
 
 export async function GET() {
   ensureSeeded();
@@ -82,8 +83,18 @@ export async function GET() {
     jobs.filter((j) => j.is_overdue).reduce((s, j) => s + Number(j.balance_due || 0), 0).toFixed(2)
   );
 
+  const lifecycleEvents = db
+    .prepare("SELECT * FROM lifecycle_events WHERE customer_id = ? ORDER BY created_at DESC LIMIT 80")
+    .all(custId);
+
   return NextResponse.json({
-    user: { email: user.email, fullName: user.fullName, roleName: user.roleName },
+    user: {
+      email: user.email,
+      fullName: user.fullName,
+      phone: user.phone || "",
+      avatarUrl: user.avatarUrl || "",
+      roleName: user.roleName,
+    },
     customer,
     properties,
     requests,
@@ -92,6 +103,7 @@ export async function GET() {
     feedback,
     jobs,
     payments,
+    lifecycleEvents,
     financialSummary: { totalBilled, totalPaid, totalBalance, overdueAmount },
   });
 }
@@ -119,6 +131,13 @@ export async function POST(req: NextRequest) {
       "INSERT INTO customer_feedback (customer_id, feedback_type, rating, subject, message) VALUES (?, ?, ?, ?, ?)"
     ).run(customer.id, body.feedbackType || "Feedback", body.rating || null, body.subject, body.message);
     logAudit({ user, action: "PORTAL_SUBMIT_FEEDBACK", entityType: "customer_feedback", entityId: customer.id });
+    recordLifecycleEvent({
+      customerId: customer.id,
+      stage: body.feedbackType === "Complaint" ? "Complaint" : "Feedback",
+      title: `${body.feedbackType || "Feedback"}: ${body.subject}`,
+      details: body.message,
+      actorName: user.fullName,
+    });
     return NextResponse.json({ ok: true }, { status: 201 });
   }
 

@@ -9,6 +9,7 @@ import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
 import { dispatchNotification, checkRateLimit } from "@/lib/notifications";
 import { sendBrandedEmail, buildEmailWrapper } from "@/lib/email";
 import { getCompanySettings } from "@/lib/data";
+import { recordLifecycleEvent } from "@/lib/lifecycle";
 
 const requestSchema = z.object({
   fullName: z.string().min(2).max(120),
@@ -258,6 +259,14 @@ export async function POST(req: NextRequest) {
       entityId: requestId,
       details: { referenceNumber: refNumber, serviceName: d.serviceName },
       ipAddress: ip,
+    });
+    recordLifecycleEvent({
+      customerId,
+      serviceRequestId: requestId,
+      stage: "Created",
+      title: `Service Request Submitted (${refNumber})`,
+      details: `${d.serviceName} at ${d.propertyLocation}`,
+      actorName: d.fullName,
     });
 
     return NextResponse.json(

@@ -25,12 +25,15 @@ import {
   Bell,
   DollarSign,
   KeyRound,
+  MessageCircle,
+  Printer,
 } from "lucide-react";
 import { EcogreenLogo } from "@/components/brand/EcogreenLogo";
 import { FinanceAndAccountsPanel } from "@/components/admin/FinanceAndAccountsPanel";
 import { UsersRolesPanel } from "@/components/admin/UsersRolesPanel";
 import { AccountSecurityForm } from "@/components/account/AccountSecurityForm";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
+import { ChatPanel } from "@/components/chat/ChatPanel";
 
 const CRM_STATUSES = [
   "New Inquiry",
@@ -50,6 +53,7 @@ const CRM_STATUSES = [
 type TabId =
   | "overview"
   | "finance"
+  | "chat"
   | "inquiries"
   | "quotations"
   | "appointments"
@@ -66,7 +70,15 @@ type TabId =
 
 export default function AdminDashboardPage() {
   const router = useRouter();
-  const [user, setUser] = useState<{ fullName: string; roleName: string; roleSlug: string; email: string } | null>(null);
+  const [user, setUser] = useState<{
+    fullName: string;
+    roleName: string;
+    roleSlug: string;
+    email: string;
+    phone?: string;
+    avatarUrl?: string;
+    permissions?: string[];
+  } | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
@@ -282,23 +294,37 @@ export default function AdminDashboardPage() {
     return <div className="min-h-screen flex items-center justify-center bg-[#F5F8F4] text-sm text-[#68756D]">Loading Ecogreen Administration...</div>;
   }
 
-  const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: "overview", label: "Overview & Analytics", icon: LayoutDashboard },
-    { id: "finance", label: "Finance & Client Accounts", icon: DollarSign },
-    { id: "inquiries", label: "CRM & Inquiries", icon: Inbox },
-    { id: "quotations", label: "Quotations & PDF", icon: FileText },
-    { id: "appointments", label: "Appointments", icon: Calendar },
-    { id: "services", label: "Services CMS", icon: Briefcase },
-    { id: "projects", label: "Projects & Testimonials", icon: FolderKanban },
-    { id: "articles", label: "News & Insights", icon: Newspaper },
-    { id: "careers", label: "Careers & Hiring", icon: Users },
-    { id: "messages", label: "Contact Messages", icon: MessageSquare },
-    { id: "media", label: "Media Library", icon: ImageIcon },
-    { id: "users", label: "Users, Roles & Permissions", icon: Shield },
-    { id: "settings", label: "Company Settings", icon: Settings },
-    { id: "audit", label: "Audit & Notifications", icon: Bell },
-    { id: "account", label: "My Login & Security", icon: KeyRound },
+  const can = (perm?: string) => {
+    if (!perm || !user) return true;
+    if (user.roleSlug === "super_admin") return true;
+    return (user.permissions || []).includes(perm);
+  };
+
+  const allNavItems: {
+    id: TabId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    perm?: string;
+  }[] = [
+    { id: "overview", label: "Overview & Reports", icon: LayoutDashboard, perm: "dashboard.view" },
+    { id: "finance", label: "Finance & Client Accounts", icon: DollarSign, perm: "customers.manage" },
+    { id: "chat", label: "Client Support Chat", icon: MessageCircle, perm: "dashboard.view" },
+    { id: "inquiries", label: "CRM & Inquiries", icon: Inbox, perm: "inquiries.view" },
+    { id: "quotations", label: "Quotations & PDF", icon: FileText, perm: "quotations.view" },
+    { id: "appointments", label: "Appointments", icon: Calendar, perm: "appointments.manage" },
+    { id: "services", label: "Services CMS", icon: Briefcase, perm: "content.manage" },
+    { id: "projects", label: "Projects & Testimonials", icon: FolderKanban, perm: "content.manage" },
+    { id: "articles", label: "News & Insights", icon: Newspaper, perm: "articles.manage" },
+    { id: "careers", label: "Careers & Hiring", icon: Users, perm: "careers.manage" },
+    { id: "messages", label: "Contact Messages", icon: MessageSquare, perm: "messages.manage" },
+    { id: "media", label: "Media Library", icon: ImageIcon, perm: "content.manage" },
+    { id: "users", label: "Users, Roles & Permissions", icon: Shield, perm: "users.manage" },
+    { id: "settings", label: "Company Settings", icon: Settings, perm: "settings.manage" },
+    { id: "audit", label: "Audit & Notifications", icon: Bell, perm: "audit.view" },
+    { id: "account", label: "My Profile & Security", icon: KeyRound },
   ];
+
+  const navItems = allNavItems.filter((item) => can(item.perm));
 
   const metrics = (overview?.metrics || {}) as Record<string, number>;
 
@@ -332,10 +358,19 @@ export default function AdminDashboardPage() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/10 text-xs space-y-2">
-          <div>
-            <p className="font-semibold text-white">{user?.fullName}</p>
-            <p className="text-white/60">{user?.roleName}</p>
+        <div className="p-4 border-t border-white/10 text-xs space-y-2.5">
+          <div className="flex items-center gap-2.5">
+            {user?.avatarUrl ? (
+              <img src={user.avatarUrl} alt={user.fullName} className="h-9 w-9 rounded-full object-cover border border-white/30 shrink-0" />
+            ) : (
+              <span className="h-9 w-9 rounded-full bg-[#176B3A] flex items-center justify-center font-bold text-white shrink-0">
+                {(user?.fullName || "E").charAt(0).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="font-semibold text-white truncate">{user?.fullName}</p>
+              <p className="text-white/60 truncate">{user?.roleName}</p>
+            </div>
           </div>
           <InstallAppButton compact />
           <button
@@ -365,6 +400,42 @@ export default function AdminDashboardPage() {
           {/* TAB 1: OVERVIEW */}
           {tab === "overview" && (
             <div className="space-y-6">
+              {/* Executive PDF Reports Bar */}
+              <div className="border border-[#DCE3DE] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-heading text-xs font-bold uppercase tracking-wider text-[#0D261C]">
+                    Executive PDF Reports &amp; Analysis
+                  </p>
+                  <p className="text-[11px] text-[#68756D]">
+                    Role view: <strong>{user?.roleName}</strong> • Download branded PDF reports for management review
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {can("customers.manage") && (
+                    <a
+                      href="/api/reports/pdf?type=finance_summary"
+                      className="inline-flex items-center gap-1.5 bg-[#0D261C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#176B3A]"
+                    >
+                      <Printer className="h-3.5 w-3.5" /> Financial PDF
+                    </a>
+                  )}
+                  {can("inquiries.view") && (
+                    <a
+                      href="/api/reports/pdf?type=crm_report"
+                      className="inline-flex items-center gap-1.5 border border-[#0D261C] px-3 py-1.5 text-xs font-semibold text-[#0D261C] hover:bg-[#F5F8F4]"
+                    >
+                      <Printer className="h-3.5 w-3.5" /> CRM Pipeline PDF
+                    </a>
+                  )}
+                  <a
+                    href="/api/reports/pdf?type=operations_report"
+                    className="inline-flex items-center gap-1.5 border border-[#176B3A] px-3 py-1.5 text-xs font-semibold text-[#176B3A] hover:bg-[#F5F8F4]"
+                  >
+                    <Printer className="h-3.5 w-3.5" /> Operations &amp; Lifecycle PDF
+                  </a>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { label: "Total Inquiries", val: metrics.totalInquiries ?? 0 },
@@ -425,6 +496,9 @@ export default function AdminDashboardPage() {
 
           {/* TAB 1B: FINANCE & CLIENT ACCOUNTS */}
           {tab === "finance" && <FinanceAndAccountsPanel onToast={showToast} />}
+
+          {/* TAB 1C: CLIENT SUPPORT CHAT */}
+          {tab === "chat" && <ChatPanel mode="staff" />}
 
           {/* TAB 2: CRM INQUIRIES */}
           {tab === "inquiries" && (
@@ -936,9 +1010,16 @@ export default function AdminDashboardPage() {
             <AccountSecurityForm
               initialName={user.fullName}
               initialEmail={user.email}
+              initialPhone={user.phone || ""}
+              initialAvatar={user.avatarUrl || ""}
               onUpdated={(updated) => {
-                setUser({ ...user, fullName: updated.fullName, email: updated.email });
-                showToast("Your login details have been updated.");
+                setUser({
+                  ...user,
+                  fullName: updated.fullName,
+                  email: updated.email,
+                  avatarUrl: updated.avatarUrl ?? user.avatarUrl,
+                });
+                showToast("Your profile & login details have been updated.");
               }}
             />
           )}

@@ -17,13 +17,17 @@ import {
   DollarSign,
   KeyRound,
   AlertTriangle,
+  MessageCircle,
+  Printer,
+  Activity,
 } from "lucide-react";
 import { EcogreenLogo } from "@/components/brand/EcogreenLogo";
 import { AccountSecurityForm } from "@/components/account/AccountSecurityForm";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
+import { ChatPanel } from "@/components/chat/ChatPanel";
 
 interface PortalData {
-  user: { email: string; fullName: string; roleName: string };
+  user: { email: string; fullName: string; phone?: string; avatarUrl?: string; roleName: string };
   customer: Record<string, string | number | null>;
   properties: Record<string, string | number | null>[];
   requests: Record<string, string | number | null>[];
@@ -32,6 +36,7 @@ interface PortalData {
   feedback: Record<string, string | number | null>[];
   jobs: Record<string, string | number | boolean | null>[];
   payments: Record<string, string | number | null>[];
+  lifecycleEvents: Record<string, string | number | null>[];
   financialSummary: {
     totalBilled: number;
     totalPaid: number;
@@ -44,7 +49,9 @@ export default function CustomerPortalPage() {
   const router = useRouter();
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"jobs" | "billing" | "quotations" | "requests" | "properties" | "feedback" | "security">("jobs");
+  const [tab, setTab] = useState<
+    "jobs" | "billing" | "chat" | "tracker" | "quotations" | "requests" | "properties" | "feedback" | "security"
+  >("jobs");
   const [jobCategoryFilter, setJobCategoryFilter] = useState<"all" | "todo" | "retainer" | "done">("all");
   const [propForm, setPropForm] = useState({ propertyName: "", propertyType: "Corporate Office", location: "", estimatedSize: "" });
   const [fbForm, setFbForm] = useState({ feedbackType: "Feedback", rating: 5, subject: "", message: "" });
@@ -138,8 +145,24 @@ export default function CustomerPortalPage() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="hidden md:inline text-white/80">{String(data.customer.full_name)}</span>
+            <div className="hidden md:flex items-center gap-2">
+              {data.user.avatarUrl ? (
+                <img src={data.user.avatarUrl} alt={data.user.fullName} className="h-7 w-7 rounded-full object-cover border border-white/30" />
+              ) : (
+                <span className="h-7 w-7 rounded-full bg-[#176B3A] flex items-center justify-center font-bold text-white text-[11px]">
+                  {(data.user.fullName || "C").charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span className="text-white/85 font-medium">{data.user.fullName}</span>
+            </div>
             <InstallAppButton compact />
+            <a
+              href="/api/reports/pdf?type=customer_ledger"
+              className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1.5 font-semibold text-white hover:bg-white/10"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#8FD16A]" />
+              <span>Print Ledger PDF</span>
+            </a>
             <Link href="/quote" className="bg-[#65A844] px-3.5 py-2 font-semibold text-white hover:bg-[#176B3A]">
               Request New Service
             </Link>
@@ -188,12 +211,14 @@ export default function CustomerPortalPage() {
         <div className="flex flex-wrap gap-2 border-b border-[#DCE3DE] pb-3">
           {[
             { id: "jobs", label: `Jobs & Retainers (${jobs.length})`, icon: Briefcase },
-            { id: "billing", label: `Payments & Balance (${data.payments.length})`, icon: DollarSign },
+            { id: "billing", label: `Payments & Ledger (${data.payments.length})`, icon: DollarSign },
+            { id: "chat", label: "Direct Chat with Admin", icon: MessageCircle },
+            { id: "tracker", label: `Activity Tracker (${(data.lifecycleEvents || []).length})`, icon: Activity },
             { id: "quotations", label: `Quotations (${data.quotations.length})`, icon: FileText },
             { id: "requests", label: `Requests (${data.requests.length})`, icon: Calendar },
             { id: "properties", label: `Properties (${data.properties.length})`, icon: Building2 },
-            { id: "feedback", label: "Feedback", icon: MessageSquare },
-            { id: "security", label: "Login & Security", icon: KeyRound },
+            { id: "feedback", label: "Complaints & Feedback", icon: MessageSquare },
+            { id: "security", label: "Profile & Security", icon: KeyRound },
           ].map((t) => {
             const Icon = t.icon;
             return (
@@ -302,38 +327,84 @@ export default function CustomerPortalPage() {
 
         {/* TAB: BILLING & PAYMENTS */}
         {tab === "billing" && (
-          <div className="border border-[#DCE3DE] bg-white overflow-x-auto">
-            {data.payments.length === 0 ? (
-              <div className="p-10 text-center text-sm text-[#68756D]">
-                No payments have been recorded on your account yet.
-              </div>
-            ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F9F7] border-b border-[#DCE3DE] uppercase text-[#68756D]">
-                  <tr>
-                    <th className="p-3.5">Receipt #</th>
-                    <th className="p-3.5">Applied To Job</th>
-                    <th className="p-3.5">Method &amp; Date</th>
-                    <th className="p-3.5 text-right">Amount Paid</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EEF3EF]">
-                  {data.payments.map((p) => (
-                    <tr key={String(p.id)}>
-                      <td className="p-3.5 font-mono font-bold text-[#176B3A]">{String(p.receipt_number)}</td>
-                      <td className="p-3.5 font-medium text-[#0D261C]">
-                        {p.job_number ? `${p.job_number} — ${p.job_title}` : "Account Payment"}
-                      </td>
-                      <td className="p-3.5 text-[#68756D]">
-                        {String(p.payment_method)} • {String(p.payment_date)}
-                      </td>
-                      <td className="p-3.5 text-right font-bold text-[#176B3A]">
-                        {String(p.currency)} {Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                      </td>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#68756D]">
+                Complete official record of payments applied toward your Ecogreen jobs and retainer contracts.
+              </p>
+              <a
+                href="/api/reports/pdf?type=customer_ledger"
+                className="inline-flex items-center gap-1.5 bg-[#0D261C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#176B3A]"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print Full Payment Ledger (PDF)</span>
+              </a>
+            </div>
+            <div className="border border-[#DCE3DE] bg-white overflow-x-auto">
+              {data.payments.length === 0 ? (
+                <div className="p-10 text-center text-sm text-[#68756D]">
+                  No payments have been recorded on your account yet.
+                </div>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F7F9F7] border-b border-[#DCE3DE] uppercase text-[#68756D]">
+                    <tr>
+                      <th className="p-3.5">Receipt #</th>
+                      <th className="p-3.5">Applied To Job</th>
+                      <th className="p-3.5">Method &amp; Date</th>
+                      <th className="p-3.5 text-right">Amount Paid</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#EEF3EF]">
+                    {data.payments.map((p) => (
+                      <tr key={String(p.id)}>
+                        <td className="p-3.5 font-mono font-bold text-[#176B3A]">{String(p.receipt_number)}</td>
+                        <td className="p-3.5 font-medium text-[#0D261C]">
+                          {p.job_number ? `${p.job_number} — ${p.job_title}` : "Account Payment"}
+                        </td>
+                        <td className="p-3.5 text-[#68756D]">
+                          {String(p.payment_method)} • {String(p.payment_date)}
+                        </td>
+                        <td className="p-3.5 text-right font-bold text-[#176B3A]">
+                          {String(p.currency)} {Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB: DIRECT PRIVATE CHAT WITH ADMIN */}
+        {tab === "chat" && <ChatPanel mode="customer" />}
+
+        {/* TAB: END-TO-END ACTIVITY TRACKER */}
+        {tab === "tracker" && (
+          <div className="border border-[#DCE3DE] bg-white p-6 space-y-4">
+            <h3 className="font-heading text-base font-bold text-[#0D261C]">
+              End-to-End Account &amp; Job Lifecycle Tracker
+            </h3>
+            {(data.lifecycleEvents || []).length === 0 ? (
+              <p className="text-xs text-[#68756D]">
+                Every action on your account (Created &rarr; Assigned &rarr; Quoted &rarr; Executed &rarr; Payments &rarr; Complaints) will appear here in chronological order.
+              </p>
+            ) : (
+              <ol className="space-y-4 border-l-2 border-[#176B3A]/30 pl-5">
+                {(data.lifecycleEvents || []).map((ev) => (
+                  <li key={String(ev.id)} className="relative">
+                    <span className="inline-block bg-[#F5F8F4] border border-[#DCE3DE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#176B3A]">
+                      {String(ev.stage)}
+                    </span>
+                    <p className="mt-1 font-heading text-sm font-bold text-[#0D261C]">{String(ev.title)}</p>
+                    {ev.details && <p className="text-xs text-[#526058] mt-0.5">{String(ev.details)}</p>}
+                    <p className="text-[11px] text-[#68756D] mt-1">
+                      By {String(ev.actor_name)} • {String(ev.created_at)}
+                    </p>
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
         )}
@@ -508,8 +579,9 @@ export default function CustomerPortalPage() {
             initialName={data.user.fullName}
             initialEmail={data.user.email}
             initialPhone={String(data.customer.phone || "")}
+            initialAvatar={data.user.avatarUrl || ""}
             onUpdated={() => {
-              setNotice("Your login email/password has been updated.");
+              setNotice("Your profile picture, name, or login details have been updated.");
               loadPortal();
             }}
           />

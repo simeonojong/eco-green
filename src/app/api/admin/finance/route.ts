@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
+import { recordLifecycleEvent } from "@/lib/lifecycle";
 
 export async function GET() {
   ensureSeeded();
@@ -207,6 +208,14 @@ export async function POST(req: NextRequest) {
       );
 
     logAudit({ user, action: "CREATE_CLIENT_JOB", entityType: "client_job", entityId: Number(res.lastInsertRowid), details: { jobNumber } });
+    recordLifecycleEvent({
+      customerId: Number(body.customerId),
+      jobId: Number(res.lastInsertRowid),
+      stage: "Assigned",
+      title: `Job ${jobNumber} Created: ${body.title}`,
+      details: `${body.jobCategory || "One-Time"} • ${body.currency || "USD"} ${Number(body.contractAmount || 0).toFixed(2)}`,
+      actorName: user.fullName,
+    });
     return NextResponse.json({ id: Number(res.lastInsertRowid), jobNumber }, { status: 201 });
   }
 
@@ -239,6 +248,14 @@ export async function POST(req: NextRequest) {
       entityId: Number(res.lastInsertRowid),
       details: { receiptNumber, amount: body.amount, currency: body.currency },
     });
+    recordLifecycleEvent({
+      customerId: Number(body.customerId),
+      jobId: body.jobId ? Number(body.jobId) : null,
+      stage: "Payment",
+      title: `Payment Recorded (${receiptNumber})`,
+      details: `${body.currency || "USD"} ${Number(body.amount || 0).toFixed(2)} via ${body.paymentMethod || "Bank Transfer"}`,
+      actorName: user.fullName,
+    });
     return NextResponse.json({ id: Number(res.lastInsertRowid), receiptNumber }, { status: 201 });
   }
 
@@ -265,6 +282,19 @@ export async function PATCH(req: NextRequest) {
      WHERE id = ?`
   ).run(status ?? null, completedDate, completedDate, supervisorNotes ?? null, Number(jobId));
 
+  const jobRow = db.prepare("SELECT customer_id, job_number, title FROM client_jobs WHERE id = ?").get(Number(jobId)) as
+    | { customer_id: number; job_number: string; title: string }
+    | undefined;
   logAudit({ user, action: "UPDATE_CLIENT_JOB", entityType: "client_job", entityId: jobId, details: { status } });
+  if (jobRow && status) {
+    recordLifecycleEvent({
+      customerId: jobRow.customer_id,
+      jobId: Number(jobId),
+      stage: status === "Work Done" ? "Executed" : status === "In Progress" ? "In Progress" : "Scheduled",
+      title: `${jobRow.job_number} marked as ${status}`,
+      details: supervisorNotes || jobRow.title,
+      actorName: user.fullName,
+    });
+  }
   return NextResponse.json({ ok: true });
 }

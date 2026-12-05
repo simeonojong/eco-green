@@ -14,6 +14,8 @@ export interface SessionUser {
   id: number;
   email: string;
   fullName: string;
+  phone?: string;
+  avatarUrl?: string;
   roleSlug: string;
   roleName: string;
   permissions: string[];
@@ -63,7 +65,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const db = getDb();
     const user = db
       .prepare(
-        `SELECT u.id, u.email, u.full_name, u.is_active, r.slug as role_slug, r.name as role_name, r.id as role_id
+        `SELECT u.id, u.email, u.full_name, u.phone, u.avatar_url, u.is_active, r.slug as role_slug, r.name as role_name, r.id as role_id
          FROM users u
          JOIN roles r ON u.role_id = r.id
          WHERE u.id = ?`
@@ -73,6 +75,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
           id: number;
           email: string;
           full_name: string;
+          phone: string | null;
+          avatar_url: string | null;
           is_active: number;
           role_slug: string;
           role_name: string;
@@ -94,6 +98,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       id: user.id,
       email: user.email,
       fullName: user.full_name,
+      phone: user.phone || "",
+      avatarUrl: user.avatar_url || "",
       roleSlug: user.role_slug,
       roleName: user.role_name,
       permissions: perms.map((p) => p.code),

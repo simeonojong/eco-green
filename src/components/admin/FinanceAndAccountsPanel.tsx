@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { DollarSign, Briefcase, Users, AlertTriangle, Plus } from "lucide-react";
+import { DollarSign, Briefcase, Users, AlertTriangle, Plus, Printer } from "lucide-react";
 
 interface FinanceData {
   summary: {
@@ -207,29 +207,38 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
         </div>
       </div>
 
-      {/* Sub-Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#DCE3DE] pb-3">
-        {[
-          { id: "accounts", label: `Client Accounts (${data.customers.length})`, icon: Users },
-          { id: "jobs", label: `Jobs & Retainers (${data.jobs.length})`, icon: Briefcase },
-          { id: "payments", label: `Payments & Receipts (${data.payments.length})`, icon: DollarSign },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setSubTab(t.id as typeof subTab)}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border ${
-                subTab === t.id
-                  ? "bg-[#0D261C] text-white border-[#0D261C]"
-                  : "bg-white text-[#25312B] border-[#DCE3DE] hover:border-[#176B3A]"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
+      {/* Sub-Tabs & Print Report Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE3DE] pb-3">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: "accounts", label: `Client Accounts (${data.customers.length})`, icon: Users },
+            { id: "jobs", label: `Jobs & Retainers (${data.jobs.length})`, icon: Briefcase },
+            { id: "payments", label: `Payments & Receipts (${data.payments.length})`, icon: DollarSign },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setSubTab(t.id as typeof subTab)}
+                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border ${
+                  subTab === t.id
+                    ? "bg-[#0D261C] text-white border-[#0D261C]"
+                    : "bg-white text-[#25312B] border-[#DCE3DE] hover:border-[#176B3A]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <a
+          href="/api/reports/pdf?type=finance_summary"
+          className="inline-flex items-center gap-1.5 bg-[#176B3A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0D261C]"
+        >
+          <Printer className="h-3.5 w-3.5" />
+          <span>Print Financial Report (PDF)</span>
+        </a>
       </div>
 
       {/* SUBTAB 1: CLIENT ACCOUNTS */}
@@ -283,11 +292,12 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
                   <th className="p-3 text-right">Paid</th>
                   <th className="p-3 text-right">Balance</th>
                   <th className="p-3 text-right">Overdue</th>
+                  <th className="p-3 text-right">Ledger</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF3EF]">
                 {data.customers.length === 0 ? (
-                  <tr><td colSpan={6} className="p-8 text-center text-[#68756D]">No client accounts yet. Add your first client on the left.</td></tr>
+                  <tr><td colSpan={7} className="p-8 text-center text-[#68756D]">No client accounts yet. Add your first client on the left.</td></tr>
                 ) : (
                   data.customers.map((c) => (
                     <tr key={String(c.id)}>
@@ -303,6 +313,14 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
                       <td className="p-3 text-right font-bold text-[#0D261C]">{fmt(Number(c.balance_due))}</td>
                       <td className={`p-3 text-right font-bold ${Number(c.overdue_amount) > 0 ? "text-red-600" : "text-[#68756D]"}`}>
                         {fmt(Number(c.overdue_amount))}
+                      </td>
+                      <td className="p-3 text-right">
+                        <a
+                          href={`/api/reports/pdf?type=customer_ledger&customerId=${c.id}`}
+                          className="inline-flex items-center gap-1 border border-[#DCE3DE] px-2 py-1 text-[11px] font-semibold text-[#0D261C] hover:border-[#176B3A] hover:text-[#176B3A]"
+                        >
+                          <Printer className="h-3 w-3" /> PDF
+                        </a>
                       </td>
                     </tr>
                   ))
