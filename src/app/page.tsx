@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Phone, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { ServiceDirectory } from "@/components/home/ServiceDirectory";
+import { WastePlanChecker } from "@/components/home/WastePlanChecker";
+import { EnvironmentalManifesto } from "@/components/home/EnvironmentalManifesto";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import {
   getCompanySettings,
@@ -232,6 +234,16 @@ export default function HomePage() {
           <ServiceDirectory services={services} />
         </div>
       </section>
+
+      {/* SECTION 3B: INTERACTIVE WASTE PLAN READINESS CHECKER */}
+      <section className="py-16 lg:py-20 bg-[#F7F9F7] border-b border-[#DCE3DE]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <WastePlanChecker />
+        </div>
+      </section>
+
+      {/* SECTION 3C: ENVIRONMENTAL MANIFESTO BAND */}
+      <EnvironmentalManifesto />
 
       {/* SECTION 4: VERIFIED FIELD OPERATIONS — ASYMMETRIC MAGAZINE GRID */}
       {Boolean(settings.show_projects) && projects.length > 0 && (

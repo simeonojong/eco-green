@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Leaf, ShieldCheck, Recycle, Users, HeartPulse, CheckCircle2, ArrowRight } from "lucide-react";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { EnvironmentalManifesto } from "@/components/home/EnvironmentalManifesto";
+import { WastePlanChecker } from "@/components/home/WastePlanChecker";
 
 export const metadata: Metadata = {
   title: "Sustainability — Our Commitment to a Greener Liberia",
@@ -86,6 +88,16 @@ export default function SustainabilityPage() {
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* Manifesto Band */}
+      <EnvironmentalManifesto />
+
+      {/* Interactive Waste Plan Checker */}
+      <section className="py-16 bg-white border-b border-[#DDE5DF]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <WastePlanChecker />
         </div>
       </section>
 
