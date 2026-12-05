@@ -94,13 +94,25 @@ export default function AboutPage() {
 
             <div className="lg:col-span-5 space-y-4">
               <img
-                src="/images/ecogreen/flyer-afl-partner.jpg"
-                alt="ECO-GREEN partnering with the Armed Forces of Liberia"
-                className="w-full border border-[#DDE5DF] object-cover"
+                src="/images/ecogreen/field-leadership-walk.jpg"
+                alt="Ecogreen leadership walking with Monrovia City Corporation (MCC) field officials"
+                className="w-full h-72 border border-[#DDE5DF] object-cover object-top"
               />
+              <div className="grid grid-cols-2 gap-3">
+                <img
+                  src="/images/ecogreen/field-city-hall-team.jpg"
+                  alt="Ecogreen team at Monrovia City Hall"
+                  className="w-full h-44 border border-[#DDE5DF] object-cover object-top"
+                />
+                <img
+                  src="/images/ecogreen/flyer-afl-partner.jpg"
+                  alt="ECO-GREEN partnering with the Armed Forces of Liberia"
+                  className="w-full h-44 border border-[#DDE5DF] object-cover"
+                />
+              </div>
               <p className="text-xs text-[#68756D]">
-                ECO-GREEN x Armed Forces of Liberia (AFL) — Working together for a cleaner,
-                greener, and healthier nation.
+                Ecogreen leadership &amp; field teams working alongside Monrovia City Corporation
+                (MCC) and the Armed Forces of Liberia (AFL) for a cleaner, healthier Liberia.
               </p>
             </div>
           </div>

@@ -73,9 +73,9 @@ export default function HomePage() {
       <section className="relative min-h-[78vh] lg:min-h-[84vh] flex flex-col justify-between bg-[#091D15] text-white overflow-hidden">
         {/* Full-bleed Background Photograph */}
         <img
-          src="/images/ecogreen/ops-truck-medical-center.jpg"
-          alt="Ecogreen Dongfeng compactor waste truck operating in Monrovia, Liberia"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          src="/images/ecogreen/field-hero-mcc-launch.jpg"
+          alt="Ecogreen and Monrovia City Corporation (MCC) field leadership with branded Ecogreen sanitation equipment in Monrovia, Liberia"
+          className="absolute inset-0 h-full w-full object-cover object-[center_28%]"
         />
         {/* Editorial Forest Scrim for Crisp Typography Readability */}
         <div
@@ -322,6 +322,28 @@ export default function HomePage() {
                   </article>
                 ))}
               </div>
+            </div>
+
+            {/* Real Ecogreen & MCC Field Gallery Strip */}
+            <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { src: "/images/ecogreen/field-leadership-walk.jpg", caption: "Ecogreen & MCC Field Inspection" },
+                { src: "/images/ecogreen/field-crew-deployment.jpg", caption: "Equipment & Crew Deployment" },
+                { src: "/images/ecogreen/field-city-hall-team.jpg", caption: "Team at Monrovia City Hall" },
+                { src: "/images/ecogreen/field-mcc-briefing.jpg", caption: "Joint MCC Community Briefing" },
+              ].map((photo) => (
+                <figure key={photo.src} className="border border-white/15 bg-[#123326] overflow-hidden">
+                  <img
+                    src={photo.src}
+                    alt={photo.caption}
+                    className="h-48 sm:h-56 w-full object-cover object-top"
+                    loading="lazy"
+                  />
+                  <figcaption className="px-3.5 py-2.5 text-[11px] font-medium text-white/80">
+                    {photo.caption}
+                  </figcaption>
+                </figure>
+              ))}
             </div>
           </div>
         </section>
