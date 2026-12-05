@@ -10,15 +10,20 @@ import {
   Building2,
   Bug,
   Leaf,
-  Users,
-  Clock,
-  ClipboardCheck,
-  Award,
-  CheckCircle2,
   MapPin,
   MessageCircle,
-  Recycle,
 } from "lucide-react";
+import {
+  HeroBinIcon,
+  CrewFeatureIcon,
+  MunicipalSealIcon,
+  ContractDocIcon,
+  EcoDisposalIcon,
+  ScheduleClockIcon,
+  SafetyPpeIcon,
+  MultiSectorIcon,
+  AuditReportIcon,
+} from "@/components/brand/FeatureIcons";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import {
@@ -54,42 +59,42 @@ export default function HomePage() {
 
   const features = [
     {
-      icon: Users,
+      Icon: CrewFeatureIcon,
       title: "Trained & Supervised Teams",
       desc: "Uniformed, vetted Liberian professionals operating under active on-site supervision.",
     },
     {
-      icon: ShieldCheck,
+      Icon: MunicipalSealIcon,
       title: "MCC PPP Authorized",
       desc: "Officially designated collector under the Monrovia City Corporation framework for District 7, Zone 1.",
     },
     {
-      icon: ClipboardCheck,
+      Icon: ContractDocIcon,
       title: "Tailored Contracts",
       desc: "Flexible residential, corporate, multi-site, and locked-price building-level agreements.",
     },
     {
-      icon: Leaf,
+      Icon: EcoDisposalIcon,
       title: "Responsible Disposal",
       desc: "Compliant haulage to approved sites, waste segregation, and low-toxicity vector control.",
     },
     {
-      icon: Clock,
+      Icon: ScheduleClockIcon,
       title: "Timely & Reliable",
       desc: "Consistent daily, weekly, or scheduled pickups and janitorial shifts without interruption.",
     },
     {
-      icon: Award,
+      Icon: SafetyPpeIcon,
       title: "Health & Safety First",
       desc: "Full PPE standards, manifest-tracked medical waste, and strict fumigation re-entry protocols.",
     },
     {
-      icon: Building2,
+      Icon: MultiSectorIcon,
       title: "Residential & Commercial",
       desc: "Equipped for private homes, commercial plazas, hospitals, ministries, and industrial yards.",
     },
     {
-      icon: CheckCircle2,
+      Icon: AuditReportIcon,
       title: "Accountable Reporting",
       desc: "Transparent quotations, documented checklists, and monthly reporting for institutional clients.",
     },
@@ -109,8 +114,8 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="mx-auto max-w-3xl font-heading text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-[#141D18] leading-[1.1]">
             Cleaner Spaces{" "}
-            <span className="inline-flex align-middle items-center justify-center rounded-2xl bg-[#65A844]/15 p-2 text-[#176B3A] mx-1">
-              <Recycle className="h-7 w-7 sm:h-9 sm:w-9" />
+            <span className="inline-flex align-middle -mt-1 mx-0.5">
+              <HeroBinIcon className="h-10 w-10 sm:h-12 sm:w-12" />
             </span>{" "}
             for
             <br />
@@ -388,13 +393,13 @@ export default function HomePage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
             {features.map((f) => {
-              const Icon = f.icon;
+              const IconComp = f.Icon;
               return (
                 <div key={f.title} className="text-center px-2">
-                  <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F8F4] text-[#176B3A] border border-[#E3EAE5]">
-                    <Icon className="h-5 w-5" />
+                  <div className="mx-auto flex justify-center">
+                    <IconComp />
                   </div>
                   <h3 className="mt-4 font-heading text-sm font-bold text-[#141D18]">
                     {f.title}
