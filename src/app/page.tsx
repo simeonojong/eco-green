@@ -67,83 +67,83 @@ export default function HomePage() {
 
   return (
     <PublicShell>
-      {/* SECTION 1: ASYMMETRIC ARCHITECTURAL HERO (enable.green + senaptlib.com craft) */}
-      <section className="bg-white border-b border-[#DCE3DE]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            {/* Left Editorial Column */}
-            <div className="lg:col-span-6 py-14 sm:py-20 lg:py-24 flex flex-col justify-between">
-              <div className="space-y-6">
-                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#176B3A]">
-                  <span className="h-2 w-2 bg-[#65A844]" />
-                  <span>Liberian-Owned Environmental Agency • Est. {settings.established_year}</span>
-                </div>
+      {/* SECTION 1: FULL-BLEED BACKGROUND PHOTO HERO (enable.green style) */}
+      <section className="relative min-h-[78vh] lg:min-h-[84vh] flex flex-col justify-between bg-[#091D15] text-white overflow-hidden">
+        {/* Full-bleed Background Photograph */}
+        <img
+          src="/images/ecogreen/ops-truck-medical-center.jpg"
+          alt="Ecogreen Dongfeng compactor waste truck operating in Monrovia, Liberia"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        {/* Editorial Forest Scrim for Crisp Typography Readability */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#081A13]/92 via-[#0D261C]/75 to-[#0D261C]/30"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#081A13]/85 via-transparent to-[#081A13]/30"
+        />
 
-                <h1 className="font-heading text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-[#0D261C] leading-[1.06]">
-                  Waste Management &amp; Environmental Solutions for Liberia.
-                </h1>
-
-                <p className="text-base leading-relaxed text-[#526058] max-w-xl">
-                  ECO-GREEN Environmental &amp; Waste Solutions Inc. delivers integrated waste
-                  logistics, medical and hazardous waste handling, EPA-aligned environmental
-                  consultancy, vector control, and institutional sanitation across Monrovia and
-                  beyond.
-                </p>
-
-                <div className="pt-2 flex flex-wrap items-center gap-3.5">
-                  <a
-                    href="#get-started"
-                    className="inline-flex items-center gap-2 bg-[#0D261C] px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#176B3A] transition-colors"
-                  >
-                    <span>Get Started</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </a>
-                  <Link
-                    href="/quote"
-                    className="inline-flex items-center gap-2 border border-[#0D261C] px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#0D261C] hover:bg-[#F5F8F4] transition-colors"
-                  >
-                    <span>Request a Quotation</span>
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* Verified Institutional Fact Strip */}
-              <div className="mt-12 pt-6 border-t border-[#DCE3DE] grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="h-4 w-4 text-[#176B3A] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-[#0D261C]">MCC PPP Designated</p>
-                    <p className="text-[#68756D]">Authorized Collector — District 7, Zone 1</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <MapPin className="h-4 w-4 text-[#176B3A] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-[#0D261C]">Monrovia Headquarters</p>
-                    <p className="text-[#68756D]">Crown Prince Plaza, Congo Town</p>
-                  </div>
-                </div>
-              </div>
+        {/* Hero Foreground Content */}
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-24 pb-16 sm:pt-32 sm:pb-20 flex-1 flex items-center">
+          <div className="max-w-2xl space-y-6">
+            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#8FD16A]">
+              <span className="h-2 w-2 bg-[#65A844]" />
+              <span>Liberian-Owned Environmental Agency • Est. {settings.established_year}</span>
             </div>
 
-            {/* Right Full-Height Real Photography */}
-            <div className="lg:col-span-6 pb-10 lg:pb-0 lg:py-8 flex flex-col">
-              <div className="relative flex-1 min-h-[340px] sm:min-h-[440px] border border-[#DCE3DE] bg-[#0D261C] overflow-hidden">
-                <img
-                  src="/images/ecogreen/ops-truck-medical-center.jpg"
-                  alt="Ecogreen Dongfeng compactor waste truck operating in Monrovia, Liberia"
-                  className="h-full w-full object-cover"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D261C]/95 via-[#0D261C]/70 to-transparent px-6 pt-12 pb-5 text-white">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8FD16A]">
-                    Active Municipal &amp; Commercial Fleet
-                  </p>
-                  <p className="mt-1 text-sm text-white/90">
-                    Scheduled compactor haulage &amp; compliant disposal across Greater Monrovia
-                  </p>
-                </div>
+            <h1 className="font-heading text-4xl sm:text-5xl lg:text-[3.75rem] font-extrabold tracking-tight text-white leading-[1.05]">
+              Waste Management &amp; Environmental Solutions for Liberia.
+            </h1>
+
+            <p className="text-base sm:text-lg leading-relaxed text-white/85 max-w-xl">
+              ECO-GREEN Environmental &amp; Waste Solutions Inc. delivers integrated waste
+              logistics, medical and hazardous waste handling, EPA-aligned environmental
+              consultancy, vector control, and institutional sanitation across Monrovia and beyond.
+            </p>
+
+            <div className="pt-3 flex flex-wrap items-center gap-3.5">
+              <a
+                href="#get-started"
+                className="inline-flex items-center gap-2 bg-[#65A844] px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#176B3A] transition-colors"
+              >
+                <span>Get Started</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <Link
+                href="/quote"
+                className="inline-flex items-center gap-2 border border-white/50 bg-white/5 backdrop-blur-xs px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-white hover:text-[#0D261C] transition-colors"
+              >
+                <span>Request a Quotation</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Architectural Credential Bar */}
+        <div className="relative z-10 border-t border-white/15 bg-[#081A13]/75 backdrop-blur-sm">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="h-4 w-4 text-[#8FD16A] shrink-0" />
+              <div>
+                <span className="font-semibold text-white">MCC PPP Authorized</span>
+                <span className="text-white/65 ml-1.5">— District 7, Zone 1</span>
               </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <MapPin className="h-4 w-4 text-[#8FD16A] shrink-0" />
+              <div>
+                <span className="font-semibold text-white">Crown Prince Plaza</span>
+                <span className="text-white/65 ml-1.5">— Congo Town, Monrovia</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 sm:justify-end">
+              <Phone className="h-4 w-4 text-[#8FD16A] shrink-0" />
+              <span className="font-semibold text-white">
+                {settings.phone_primary || "+231 888 603603"}
+              </span>
             </div>
           </div>
         </div>
