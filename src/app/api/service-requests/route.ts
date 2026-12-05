@@ -1,0 +1,216 @@
+import { NextRequest, NextResponse } from "next/server";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { z } from "zod";
+import { getDb } from "@/lib/db";
+import { ensureSeeded } from "@/lib/seed";
+import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
+import { dispatchNotification, checkRateLimit } from "@/lib/notifications";
+
+const requestSchema = z.object({
+  fullName: z.string().min(2).max(120),
+  companyName: z.string().max(150).optional().default(""),
+  customerType: z.string().min(2).max(60).default("Residential"),
+  phone: z.string().min(6).max(40),
+  email: z.string().email().optional().or(z.literal("")),
+  whatsapp: z.string().max(40).optional().default(""),
+  serviceName: z.string().min(2).max(150),
+  serviceId: z.coerce.number().optional(),
+  propertyType: z.string().min(2).max(100),
+  propertyLocation: z.string().min(2).max(200),
+  estimatedSize: z.string().max(100).optional().default(""),
+  preferredDate: z.string().max(40).optional().default(""),
+  serviceFrequency: z.string().min(2).max(80).default("One-time service"),
+  additionalRequirements: z.string().max(2500).optional().default(""),
+  preferredContactMethod: z.string().min(2).max(40).default("Phone"),
+  isCorporateContract: z.coerce.boolean().optional().default(false),
+  websiteHoneypot: z.string().optional().default(""),
+});
+
+function generateRefNumber(db: ReturnType<typeof getDb>): string {
+  const year = new Date().getFullYear();
+  const row = db.prepare("SELECT COUNT(*) as c FROM service_requests").get() as { c: number };
+  const seq = String(row.c + 1).padStart(4, "0");
+  const rand = crypto.randomBytes(2).toString("hex").toUpperCase();
+  return `ECO-${year}-${seq}-${rand}`;
+}
+
+export async function GET(req: NextRequest) {
+  ensureSeeded();
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const db = getDb();
+  const status = req.nextUrl.searchParams.get("status");
+  const q = req.nextUrl.searchParams.get("q");
+
+  if (user.roleSlug === "customer") {
+    const cust = db.prepare("SELECT id FROM customers WHERE user_id = ?").get(user.id) as { id: number } | undefined;
+    const rows = db
+      .prepare(
+        `SELECT * FROM service_requests
+         WHERE customer_id = ? OR LOWER(email) = LOWER(?)
+         ORDER BY created_at DESC`
+      )
+      .all(cust?.id ?? -1, user.email);
+    return NextResponse.json({ requests: rows });
+  }
+
+  if (!hasPermission(user, "inquiries.view")) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  let sql = `
+    SELECT sr.*, u.full_name as assigned_name
+    FROM service_requests sr
+    LEFT JOIN users u ON sr.assigned_to = u.id
+    WHERE 1=1
+  `;
+  const params: (string | number)[] = [];
+  if (status && status !== "All") {
+    sql += " AND sr.status = ?";
+    params.push(status);
+  }
+  if (q) {
+    sql += " AND (sr.reference_number LIKE ? OR sr.full_name LIKE ? OR sr.company_name LIKE ? OR sr.service_name LIKE ? OR sr.phone LIKE ?)";
+    const like = `%${q}%`;
+    params.push(like, like, like, like, like);
+  }
+  sql += " ORDER BY sr.created_at DESC";
+
+  const requests = db.prepare(sql).all(...params);
+  return NextResponse.json({ requests });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    ensureSeeded();
+    const ip = req.headers.get("x-forwarded-for") || "local";
+    if (!checkRateLimit(`quote:${ip}`, 10, 60_000)) {
+      return NextResponse.json({ error: "Too many requests. Please wait a moment and try again." }, { status: 429 });
+    }
+
+    const contentType = req.headers.get("content-type") || "";
+    let payload: Record<string, unknown> = {};
+    const uploadedFiles: File[] = [];
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      for (const [k, v] of formData.entries()) {
+        if (v instanceof File && v.size > 0) {
+          uploadedFiles.push(v);
+        } else if (typeof v === "string") {
+          payload[k] = v;
+        }
+      }
+    } else {
+      payload = await req.json();
+    }
+
+    const parsed = requestSchema.safeParse(payload);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Please complete all required fields accurately.", details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    // Honeypot spam trap
+    if (parsed.data.websiteHoneypot) {
+      return NextResponse.json({ referenceNumber: "ECO-FILTERED", ok: true }, { status: 201 });
+    }
+
+    const db = getDb();
+    const sessionUser = await getSessionUser();
+    let customerId: number | null = null;
+    if (sessionUser?.roleSlug === "customer") {
+      const c = db.prepare("SELECT id FROM customers WHERE user_id = ?").get(sessionUser.id) as { id: number } | undefined;
+      customerId = c?.id ?? null;
+    }
+
+    const refNumber = generateRefNumber(db);
+    const d = parsed.data;
+
+    const result = db
+      .prepare(
+        `INSERT INTO service_requests (
+          reference_number, customer_id, full_name, company_name, customer_type,
+          phone, email, whatsapp, service_id, service_name, property_type,
+          property_location, estimated_size, preferred_date, service_frequency,
+          additional_requirements, preferred_contact_method, is_corporate_contract, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New Inquiry')`
+      )
+      .run(
+        refNumber,
+        customerId,
+        d.fullName,
+        d.companyName || null,
+        d.customerType,
+        d.phone,
+        d.email || null,
+        d.whatsapp || null,
+        d.serviceId || null,
+        d.serviceName,
+        d.propertyType,
+        d.propertyLocation,
+        d.estimatedSize || null,
+        d.preferredDate || null,
+        d.serviceFrequency,
+        d.additionalRequirements || null,
+        d.preferredContactMethod,
+        d.isCorporateContract ? 1 : 0
+      );
+
+    const requestId = Number(result.lastInsertRowid);
+
+    // Save private attachments securely (max 5MB each)
+    if (uploadedFiles.length > 0) {
+      const uploadDir = path.resolve(process.cwd(), "data", "uploads", "requests");
+      fs.mkdirSync(uploadDir, { recursive: true });
+      const insertAtt = db.prepare(
+        "INSERT INTO request_attachments (service_request_id, file_name, file_path, mime_type, file_size) VALUES (?, ?, ?, ?, ?)"
+      );
+      for (const file of uploadedFiles.slice(0, 5)) {
+        if (file.size > 5 * 1024 * 1024) continue;
+        const safeName = `${refNumber}-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const dest = path.join(uploadDir, safeName);
+        const buf = Buffer.from(await file.arrayBuffer());
+        fs.writeFileSync(dest, buf);
+        insertAtt.run(requestId, file.name, dest, file.type || "application/octet-stream", file.size);
+      }
+    }
+
+    dispatchNotification({
+      title: `New ${d.isCorporateContract ? "Corporate " : ""}Quotation Request (${refNumber})`,
+      message: `${d.fullName}${d.companyName ? ` (${d.companyName})` : ""} requested ${d.serviceName} at ${d.propertyLocation}.`,
+      link: "/admin?tab=inquiries",
+      dedupKey: `sr-${refNumber}`,
+      recipientEmail: d.email || null,
+      templateCode: "inquiry_received",
+      subject: `Ecogreen Inquiry Received — ${refNumber}`,
+    });
+
+    logAudit({
+      user: sessionUser,
+      action: "CREATE_SERVICE_REQUEST",
+      entityType: "service_request",
+      entityId: requestId,
+      details: { referenceNumber: refNumber, serviceName: d.serviceName },
+      ipAddress: ip,
+    });
+
+    return NextResponse.json(
+      {
+        id: requestId,
+        referenceNumber: refNumber,
+        message:
+          "Your inquiry has been received. Please note this is not yet a confirmed appointment or final price — our operations team will review your request and follow up to schedule an assessment.",
+      },
+      { status: 201 }
+    );
+  } catch (err) {
+    console.error("Service request error:", err);
+    return NextResponse.json({ error: "Could not submit your request. Please try again." }, { status: 500 });
+  }
+}

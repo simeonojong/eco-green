@@ -1,0 +1,1054 @@
+"use client";
+
+import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  Inbox,
+  FileText,
+  Calendar,
+  Briefcase,
+  FolderKanban,
+  Newspaper,
+  MessageSquare,
+  Image as ImageIcon,
+  Settings,
+  Shield,
+  Users,
+  LogOut,
+  Download,
+  Plus,
+  Search,
+  CheckCircle2,
+  ExternalLink,
+  Bell,
+} from "lucide-react";
+import { EcogreenLogo } from "@/components/brand/EcogreenLogo";
+
+const CRM_STATUSES = [
+  "New Inquiry",
+  "Contacted",
+  "Assessment Scheduled",
+  "Assessment Completed",
+  "Quotation Prepared",
+  "Quotation Sent",
+  "Negotiation",
+  "Accepted",
+  "Rejected",
+  "Service Scheduled",
+  "Completed",
+  "Cancelled",
+];
+
+type TabId =
+  | "overview"
+  | "inquiries"
+  | "quotations"
+  | "appointments"
+  | "services"
+  | "projects"
+  | "articles"
+  | "careers"
+  | "messages"
+  | "media"
+  | "users"
+  | "settings"
+  | "audit";
+
+export default function AdminDashboardPage() {
+  const router = useRouter();
+  const [user, setUser] = useState<{ fullName: string; roleName: string; roleSlug: string; email: string } | null>(null);
+  const [tab, setTab] = useState<TabId>("overview");
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState("");
+
+  // Data states
+  const [overview, setOverview] = useState<Record<string, unknown> | null>(null);
+  const [inquiries, setInquiries] = useState<Record<string, unknown>[]>([]);
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [searchQ, setSearchQ] = useState("");
+  const [quotations, setQuotations] = useState<Record<string, unknown>[]>([]);
+  const [appointments, setAppointments] = useState<Record<string, unknown>[]>([]);
+  const [services, setServices] = useState<Record<string, unknown>[]>([]);
+  const [projects, setProjects] = useState<Record<string, unknown>[]>([]);
+  const [testimonials, setTestimonials] = useState<Record<string, unknown>[]>([]);
+  const [articles, setArticles] = useState<Record<string, unknown>[]>([]);
+  const [jobs, setJobs] = useState<Record<string, unknown>[]>([]);
+  const [applications, setApplications] = useState<Record<string, unknown>[]>([]);
+  const [messages, setMessages] = useState<Record<string, unknown>[]>([]);
+  const [media, setMedia] = useState<Record<string, unknown>[]>([]);
+  const [users, setUsers] = useState<Record<string, unknown>[]>([]);
+  const [roles, setRoles] = useState<Record<string, unknown>[]>([]);
+  const [auditLogs, setAuditLogs] = useState<Record<string, unknown>[]>([]);
+  const [deliveryLogs, setDeliveryLogs] = useState<Record<string, unknown>[]>([]);
+  const [settings, setSettings] = useState<Record<string, unknown> | null>(null);
+
+  // Quotation Builder form
+  const [quoteForm, setQuoteForm] = useState({
+    serviceRequestId: "",
+    customerName: "",
+    customerCompany: "",
+    customerEmail: "",
+    customerPhone: "",
+    customerAddress: "",
+    serviceDescription: "",
+    currency: "USD",
+    discountAmount: 0,
+    taxRate: 0,
+    paymentTerms: "Net 15 days upon invoice",
+    serviceDuration: "Monthly / As agreed",
+    validUntil: "",
+    status: "Sent",
+    items: [{ description: "Monthly Waste Collection / Cleaning Service", quantity: 1, unit: "Month", unitPrice: 0 }],
+  });
+
+  // Quick forms
+  const [newJob, setNewJob] = useState({ title: "", department: "Operations", location: "Monrovia, Liberia", employment_type: "Full-time", summary: "", is_published: true });
+  const [newArticle, setNewArticle] = useState({ title: "", excerpt: "", content: "", is_published: true });
+  const [newTestimonial, setNewTestimonial] = useState({ customer_name: "", organization: "", position: "", feedback: "", is_published: true });
+  const [newAppt, setNewAppt] = useState({ title: "", appointment_type: "Site Assessment", location: "", scheduled_date: "", scheduled_time: "10:00 AM", service_request_id: "" });
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3500);
+  };
+
+  const loadTabData = useCallback(async (activeTab: TabId) => {
+    if (activeTab === "overview") {
+      const r = await fetch("/api/admin/overview");
+      if (r.ok) setOverview(await r.json());
+    } else if (activeTab === "inquiries") {
+      const params = new URLSearchParams();
+      if (statusFilter !== "All") params.set("status", statusFilter);
+      if (searchQ) params.set("q", searchQ);
+      const r = await fetch(`/api/service-requests?${params.toString()}`);
+      if (r.ok) setInquiries((await r.json()).requests || []);
+    } else if (activeTab === "quotations") {
+      const r = await fetch("/api/quotations");
+      if (r.ok) setQuotations((await r.json()).quotations || []);
+    } else if (activeTab === "appointments") {
+      const r = await fetch("/api/admin/resources?resource=appointments");
+      if (r.ok) setAppointments((await r.json()).items || []);
+    } else if (activeTab === "services") {
+      const r = await fetch("/api/admin/resources?resource=services");
+      if (r.ok) setServices((await r.json()).items || []);
+    } else if (activeTab === "projects") {
+      const [pRes, tRes] = await Promise.all([
+        fetch("/api/admin/resources?resource=projects"),
+        fetch("/api/admin/resources?resource=testimonials"),
+      ]);
+      if (pRes.ok) setProjects((await pRes.json()).items || []);
+      if (tRes.ok) setTestimonials((await tRes.json()).items || []);
+    } else if (activeTab === "articles") {
+      const r = await fetch("/api/admin/resources?resource=articles");
+      if (r.ok) setArticles((await r.json()).items || []);
+    } else if (activeTab === "careers") {
+      const [jRes, aRes] = await Promise.all([
+        fetch("/api/admin/resources?resource=jobs"),
+        fetch("/api/careers/apply"),
+      ]);
+      if (jRes.ok) setJobs((await jRes.json()).items || []);
+      if (aRes.ok) setApplications((await aRes.json()).applications || []);
+    } else if (activeTab === "messages") {
+      const r = await fetch("/api/contact");
+      if (r.ok) setMessages((await r.json()).messages || []);
+    } else if (activeTab === "media") {
+      const r = await fetch("/api/admin/resources?resource=media");
+      if (r.ok) setMedia((await r.json()).items || []);
+    } else if (activeTab === "users") {
+      const r = await fetch("/api/admin/resources?resource=users");
+      if (r.ok) {
+        const d = await r.json();
+        setUsers(d.items || []);
+        setRoles(d.roles || []);
+      }
+    } else if (activeTab === "settings") {
+      const r = await fetch("/api/admin/settings");
+      if (r.ok) setSettings((await r.json()).settings);
+    } else if (activeTab === "audit") {
+      const [aRes, dRes] = await Promise.all([
+        fetch("/api/admin/resources?resource=audit_logs"),
+        fetch("/api/admin/resources?resource=delivery_logs"),
+      ]);
+      if (aRes.ok) setAuditLogs((await aRes.json()).items || []);
+      if (dRes.ok) setDeliveryLogs((await dRes.json()).items || []);
+    }
+  }, [statusFilter, searchQ]);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d.user || d.user.roleSlug === "customer") {
+          router.push("/login");
+          return;
+        }
+        setUser(d.user);
+        setLoading(false);
+        loadTabData("overview");
+      });
+  }, [router, loadTabData]);
+
+  useEffect(() => {
+    if (user) loadTabData(tab);
+  }, [tab, user, loadTabData]);
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+  }
+
+  async function updateInquiryStatus(id: number, status: string) {
+    const r = await fetch(`/api/service-requests/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (r.ok) {
+      showToast(`Inquiry updated to "${status}".`);
+      loadTabData("inquiries");
+    }
+  }
+
+  async function convertToCustomer(id: number) {
+    const r = await fetch(`/api/service-requests/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ convertToCustomer: true }),
+    });
+    if (r.ok) {
+      showToast("Inquiry converted into a registered customer record.");
+      loadTabData("inquiries");
+    }
+  }
+
+  function exportInquiriesCsv() {
+    const headers = ["Reference", "Name", "Company", "Type", "Phone", "Email", "Service", "Location", "Frequency", "Status", "Created"];
+    const rows = inquiries.map((r) =>
+      [r.reference_number, r.full_name, r.company_name || "", r.customer_type, r.phone, r.email || "", r.service_name, r.property_location, r.service_frequency, r.status, r.created_at]
+        .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
+        .join(",")
+    );
+    const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ecogreen-inquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
+  async function handleCreateQuotation(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await fetch("/api/quotations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...quoteForm,
+        serviceRequestId: quoteForm.serviceRequestId ? Number(quoteForm.serviceRequestId) : null,
+      }),
+    });
+    const d = await r.json();
+    if (r.ok) {
+      showToast(`Quotation ${d.quotationNumber} created!`);
+      loadTabData("quotations");
+    } else {
+      showToast(d.error || "Could not create quotation.");
+    }
+  }
+
+  async function saveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    if (!settings) return;
+    const r = await fetch("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(settings),
+    });
+    if (r.ok) {
+      showToast("Company settings saved and applied live.");
+    }
+  }
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-[#F5F8F4] text-sm text-[#68756D]">Loading Ecogreen Administration...</div>;
+  }
+
+  const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: "overview", label: "Overview & Analytics", icon: LayoutDashboard },
+    { id: "inquiries", label: "CRM & Inquiries", icon: Inbox },
+    { id: "quotations", label: "Quotations & PDF", icon: FileText },
+    { id: "appointments", label: "Appointments", icon: Calendar },
+    { id: "services", label: "Services CMS", icon: Briefcase },
+    { id: "projects", label: "Projects & Testimonials", icon: FolderKanban },
+    { id: "articles", label: "News & Insights", icon: Newspaper },
+    { id: "careers", label: "Careers & Hiring", icon: Users },
+    { id: "messages", label: "Contact Messages", icon: MessageSquare },
+    { id: "media", label: "Media Library", icon: ImageIcon },
+    { id: "users", label: "Users & Roles", icon: Shield },
+    { id: "settings", label: "Company Settings", icon: Settings },
+    { id: "audit", label: "Audit & Notifications", icon: Bell },
+  ];
+
+  const metrics = (overview?.metrics || {}) as Record<string, number>;
+
+  return (
+    <div className="min-h-screen bg-[#F5F8F4] flex flex-col lg:flex-row">
+      {/* Sidebar */}
+      <aside className="w-full lg:w-64 bg-[#103D2B] text-white shrink-0 flex flex-col">
+        <div className="p-5 border-b border-white/10 flex items-center justify-between">
+          <Link href="/"><EcogreenLogo variant="light" /></Link>
+          <Link href="/" title="View Public Site" className="text-white/60 hover:text-white">
+            <ExternalLink className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setTab(item.id)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium text-left transition-colors ${
+                  active ? "bg-[#176B3A] text-white" : "text-white/75 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-white/10 text-xs space-y-2">
+          <div>
+            <p className="font-semibold text-white">{user?.fullName}</p>
+            <p className="text-white/60">{user?.roleName}</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full inline-flex items-center justify-center gap-2 border border-white/20 py-2 text-xs text-white/85 hover:bg-white/10"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="bg-white border-b border-[#DDE5DF] px-6 py-4 flex items-center justify-between">
+          <h1 className="font-heading text-lg font-bold text-[#103D2B]">
+            {navItems.find((n) => n.id === tab)?.label}
+          </h1>
+          {toast && (
+            <span className="inline-flex items-center gap-1.5 bg-[#F5F8F4] border border-[#176B3A] px-3 py-1.5 text-xs font-semibold text-[#103D2B]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#176B3A]" />
+              {toast}
+            </span>
+          )}
+        </header>
+
+        <main className="p-6 space-y-6 flex-1 overflow-x-auto">
+          {/* TAB 1: OVERVIEW */}
+          {tab === "overview" && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { label: "Total Inquiries", val: metrics.totalInquiries ?? 0 },
+                  { label: "New Inquiries", val: metrics.newInquiries ?? 0 },
+                  { label: "Pending Quotations", val: metrics.pendingQuotations ?? 0 },
+                  { label: "Accepted Quotations", val: metrics.acceptedQuotations ?? 0 },
+                  { label: "Scheduled Services", val: metrics.scheduledServices ?? 0 },
+                  { label: "Completed Services", val: metrics.completedServices ?? 0 },
+                  { label: "Conversion Rate", val: `${metrics.conversionRate ?? 0}%` },
+                  { label: "Unread Messages", val: metrics.unreadMessages ?? 0 },
+                ].map((card) => (
+                  <div key={card.label} className="border border-[#DDE5DF] bg-white p-5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#68756D]">{card.label}</p>
+                    <p className="mt-2 font-heading text-3xl font-extrabold text-[#103D2B]">{card.val}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="border border-[#DDE5DF] bg-white p-6">
+                  <h2 className="font-heading text-base font-bold text-[#202B25] mb-4">Most Requested Services (Live DB)</h2>
+                  {((overview?.mostRequestedServices as { service_name: string; count: number }[]) || []).length === 0 ? (
+                    <p className="text-xs text-[#68756D]">No inquiries logged yet. Live counts appear automatically as customers submit requests.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {((overview?.mostRequestedServices as { service_name: string; count: number }[]) || []).map((s) => (
+                        <div key={s.service_name} className="flex items-center justify-between text-sm">
+                          <span className="text-[#202B25]">{s.service_name}</span>
+                          <span className="font-bold text-[#176B3A]">{s.count}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="border border-[#DDE5DF] bg-white p-6">
+                  <h2 className="font-heading text-base font-bold text-[#202B25] mb-4">Recent Inquiries</h2>
+                  {((overview?.recentInquiries as Record<string, string>[]) || []).length === 0 ? (
+                    <p className="text-xs text-[#68756D]">No inquiries yet. Submit one from /quote to see live CRM updates.</p>
+                  ) : (
+                    <div className="divide-y divide-[#EEF3EF]">
+                      {((overview?.recentInquiries as Record<string, string>[]) || []).map((r) => (
+                        <div key={r.id} className="py-2.5 flex items-center justify-between text-xs">
+                          <div>
+                            <span className="font-mono font-bold text-[#176B3A] mr-2">{r.reference_number}</span>
+                            <span className="font-semibold text-[#202B25]">{r.full_name}</span>
+                            <span className="text-[#68756D]"> — {r.service_name}</span>
+                          </div>
+                          <span className="bg-[#F5F8F4] border border-[#DDE5DF] px-2 py-0.5 font-semibold">{r.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: CRM INQUIRIES */}
+          {tab === "inquiries" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="h-4 w-4 text-[#68756D] absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      placeholder="Search ref, name, phone..."
+                      value={searchQ}
+                      onChange={(e) => setSearchQ(e.target.value)}
+                      className="border border-[#CBD6CE] bg-white pl-9 pr-3 py-2 text-xs w-60"
+                    />
+                  </div>
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="border border-[#CBD6CE] bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="All">All Statuses</option>
+                    {CRM_STATUSES.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </div>
+                <button
+                  onClick={exportInquiriesCsv}
+                  className="inline-flex items-center gap-1.5 border border-[#176B3A] bg-white px-3.5 py-2 text-xs font-semibold text-[#176B3A] hover:bg-[#176B3A] hover:text-white"
+                >
+                  <Download className="h-3.5 w-3.5" /> Export CSV
+                </button>
+              </div>
+
+              <div className="border border-[#DDE5DF] bg-white overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F5F8F4] border-b border-[#DDE5DF] uppercase text-[#68756D]">
+                    <tr>
+                      <th className="p-3">Reference</th>
+                      <th className="p-3">Client</th>
+                      <th className="p-3">Service &amp; Location</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EEF3EF]">
+                    {inquiries.length === 0 ? (
+                      <tr><td colSpan={5} className="p-8 text-center text-[#68756D]">No inquiries match your filter.</td></tr>
+                    ) : (
+                      inquiries.map((r) => (
+                        <tr key={String(r.id)}>
+                          <td className="p-3 font-mono font-bold text-[#176B3A]">{String(r.reference_number)}</td>
+                          <td className="p-3">
+                            <p className="font-semibold text-[#202B25]">{String(r.full_name)}</p>
+                            <p className="text-[#68756D]">{String(r.company_name || r.customer_type)} • {String(r.phone)}</p>
+                          </td>
+                          <td className="p-3">
+                            <p className="font-medium">{String(r.service_name)}</p>
+                            <p className="text-[#68756D]">{String(r.property_location)} ({String(r.service_frequency)})</p>
+                          </td>
+                          <td className="p-3">
+                            <select
+                              value={String(r.status)}
+                              onChange={(e) => updateInquiryStatus(Number(r.id), e.target.value)}
+                              className="border border-[#CBD6CE] bg-[#F5F8F4] px-2 py-1 text-xs font-medium"
+                            >
+                              {CRM_STATUSES.map((s) => <option key={s}>{s}</option>)}
+                            </select>
+                          </td>
+                          <td className="p-3 space-x-2 whitespace-nowrap">
+                            <button
+                              onClick={() => {
+                                setQuoteForm((prev) => ({
+                                  ...prev,
+                                  serviceRequestId: String(r.id),
+                                  customerName: String(r.full_name),
+                                  customerCompany: String(r.company_name || ""),
+                                  customerEmail: String(r.email || ""),
+                                  customerPhone: String(r.phone || ""),
+                                  customerAddress: String(r.property_location || ""),
+                                  serviceDescription: `${r.service_name} — ${r.property_type} (${r.service_frequency})`,
+                                }));
+                                setTab("quotations");
+                              }}
+                              className="bg-[#176B3A] px-2.5 py-1 text-white font-semibold hover:bg-[#103D2B]"
+                            >
+                              Quote
+                            </button>
+                            {!r.customer_id && (
+                              <button
+                                onClick={() => convertToCustomer(Number(r.id))}
+                                className="border border-[#DDE5DF] px-2.5 py-1 text-[#202B25] hover:border-[#176B3A]"
+                              >
+                                Convert
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: QUOTATIONS & PDF GENERATOR */}
+          {tab === "quotations" && (
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+              <form onSubmit={handleCreateQuotation} className="xl:col-span-6 border border-[#DDE5DF] bg-white p-6 space-y-4">
+                <h2 className="font-heading text-base font-bold text-[#103D2B]">Generate Branded Quotation</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input required placeholder="Customer Name *" value={quoteForm.customerName} onChange={(e) => setQuoteForm({ ...quoteForm, customerName: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                  <input placeholder="Company / Organization" value={quoteForm.customerCompany} onChange={(e) => setQuoteForm({ ...quoteForm, customerCompany: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                  <input placeholder="Customer Phone" value={quoteForm.customerPhone} onChange={(e) => setQuoteForm({ ...quoteForm, customerPhone: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                  <input type="email" placeholder="Customer Email" value={quoteForm.customerEmail} onChange={(e) => setQuoteForm({ ...quoteForm, customerEmail: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                </div>
+                <input required placeholder="Service Description *" value={quoteForm.serviceDescription} onChange={(e) => setQuoteForm({ ...quoteForm, serviceDescription: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase text-[#68756D]">Line Items</span>
+                    <button
+                      type="button"
+                      onClick={() => setQuoteForm({ ...quoteForm, items: [...quoteForm.items, { description: "", quantity: 1, unit: "Service", unitPrice: 0 }] })}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#176B3A]"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add Item
+                    </button>
+                  </div>
+                  {quoteForm.items.map((item, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2">
+                      <input
+                        required
+                        placeholder="Item description"
+                        value={item.description}
+                        onChange={(e) => {
+                          const items = [...quoteForm.items];
+                          items[idx].description = e.target.value;
+                          setQuoteForm({ ...quoteForm, items });
+                        }}
+                        className="col-span-6 border border-[#CBD6CE] px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        value={item.quantity}
+                        onChange={(e) => {
+                          const items = [...quoteForm.items];
+                          items[idx].quantity = Number(e.target.value);
+                          setQuoteForm({ ...quoteForm, items });
+                        }}
+                        className="col-span-2 border border-[#CBD6CE] px-2 py-1.5 text-xs"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        placeholder="Unit Price"
+                        value={item.unitPrice}
+                        onChange={(e) => {
+                          const items = [...quoteForm.items];
+                          items[idx].unitPrice = Number(e.target.value);
+                          setQuoteForm({ ...quoteForm, items });
+                        }}
+                        className="col-span-4 border border-[#CBD6CE] px-2 py-1.5 text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <select value={quoteForm.currency} onChange={(e) => setQuoteForm({ ...quoteForm, currency: e.target.value })} className="border border-[#CBD6CE] px-2.5 py-2 text-xs">
+                    <option value="USD">USD ($)</option>
+                    <option value="LRD">LRD</option>
+                  </select>
+                  <input type="number" min={0} step="0.01" placeholder="Discount" value={quoteForm.discountAmount} onChange={(e) => setQuoteForm({ ...quoteForm, discountAmount: Number(e.target.value) })} className="border border-[#CBD6CE] px-2.5 py-2 text-xs" />
+                  <input type="number" min={0} max={100} step="0.1" placeholder="Tax %" value={quoteForm.taxRate} onChange={(e) => setQuoteForm({ ...quoteForm, taxRate: Number(e.target.value) })} className="border border-[#CBD6CE] px-2.5 py-2 text-xs" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <input placeholder="Payment Terms" value={quoteForm.paymentTerms} onChange={(e) => setQuoteForm({ ...quoteForm, paymentTerms: e.target.value })} className="border border-[#CBD6CE] px-2.5 py-2 text-xs" />
+                  <input type="date" value={quoteForm.validUntil} onChange={(e) => setQuoteForm({ ...quoteForm, validUntil: e.target.value })} className="border border-[#CBD6CE] px-2.5 py-2 text-xs" />
+                </div>
+
+                <button type="submit" className="w-full bg-[#176B3A] py-2.5 text-xs font-semibold text-white hover:bg-[#103D2B]">
+                  Create &amp; Issue Quotation
+                </button>
+              </form>
+
+              <div className="xl:col-span-6 space-y-3">
+                <h2 className="font-heading text-base font-bold text-[#202B25]">Issued Quotations ({quotations.length})</h2>
+                {quotations.length === 0 ? (
+                  <div className="border border-[#DDE5DF] bg-white p-8 text-xs text-[#68756D]">No quotations generated yet.</div>
+                ) : (
+                  quotations.map((q) => (
+                    <div key={String(q.id)} className="border border-[#DDE5DF] bg-white p-4 flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-mono text-xs font-bold text-[#176B3A]">{String(q.quotation_number)} (Rev {String(q.revision_number)})</p>
+                        <p className="text-sm font-bold text-[#202B25]">{String(q.customer_name)} {q.customer_company ? `— ${q.customer_company}` : ""}</p>
+                        <p className="text-xs text-[#68756D]">
+                          {String(q.currency)} {Number(q.total_amount).toLocaleString("en-US", { minimumFractionDigits: 2 })} • Status: <strong>{String(q.status)}</strong>
+                        </p>
+                      </div>
+                      <a
+                        href={`/api/quotations/${q.id}/pdf`}
+                        className="inline-flex items-center gap-1.5 bg-[#103D2B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#176B3A]"
+                      >
+                        <Download className="h-3.5 w-3.5" /> PDF
+                      </a>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: APPOINTMENTS */}
+          {tab === "appointments" && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const r = await fetch("/api/admin/resources", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ resource: "appointments", data: newAppt }),
+                  });
+                  if (r.ok) {
+                    showToast("Appointment scheduled.");
+                    setNewAppt({ title: "", appointment_type: "Site Assessment", location: "", scheduled_date: "", scheduled_time: "10:00 AM", service_request_id: "" });
+                    loadTabData("appointments");
+                  }
+                }}
+                className="lg:col-span-5 border border-[#DDE5DF] bg-white p-6 space-y-3"
+              >
+                <h2 className="font-heading text-base font-bold text-[#103D2B]">Schedule Assessment / Service</h2>
+                <input required placeholder="Appointment Title" value={newAppt.title} onChange={(e) => setNewAppt({ ...newAppt, title: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                <select value={newAppt.appointment_type} onChange={(e) => setNewAppt({ ...newAppt, appointment_type: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs">
+                  <option>Site Assessment</option>
+                  <option>Service Delivery</option>
+                  <option>Quality Inspection</option>
+                </select>
+                <input required placeholder="Location" value={newAppt.location} onChange={(e) => setNewAppt({ ...newAppt, location: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="date" required value={newAppt.scheduled_date} onChange={(e) => setNewAppt({ ...newAppt, scheduled_date: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                  <input placeholder="Time" value={newAppt.scheduled_time} onChange={(e) => setNewAppt({ ...newAppt, scheduled_time: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                </div>
+                <button type="submit" className="w-full bg-[#176B3A] py-2.5 text-xs font-semibold text-white">Schedule</button>
+              </form>
+
+              <div className="lg:col-span-7 space-y-3">
+                {appointments.length === 0 ? (
+                  <div className="border border-[#DDE5DF] bg-white p-8 text-xs text-[#68756D]">No appointments scheduled yet.</div>
+                ) : (
+                  appointments.map((a) => (
+                    <div key={String(a.id)} className="border border-[#DDE5DF] bg-white p-4 flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-[#176B3A]">{String(a.appointment_type)} • {String(a.scheduled_date)} {String(a.scheduled_time || "")}</p>
+                        <p className="text-sm font-bold text-[#202B25]">{String(a.title)}</p>
+                        <p className="text-xs text-[#68756D]">{String(a.location)}</p>
+                      </div>
+                      <span className="bg-[#F5F8F4] border border-[#DDE5DF] px-2.5 py-1 text-xs font-semibold">{String(a.status)}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: SERVICES CMS */}
+          {tab === "services" && (
+            <div className="space-y-3">
+              {services.map((s) => (
+                <div key={String(s.id)} className="border border-[#DDE5DF] bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase text-[#65A844]">{String(s.pillar)}</p>
+                    <h3 className="font-heading text-base font-bold text-[#202B25]">{String(s.name)}</h3>
+                    <p className="text-xs text-[#68756D] mt-1 max-w-2xl">{String(s.short_description)}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Link href={`/services/${s.slug}`} target="_blank" className="border border-[#DDE5DF] px-3 py-1.5 text-xs font-semibold text-[#176B3A]">
+                      View Page
+                    </Link>
+                    <button
+                      onClick={async () => {
+                        await fetch("/api/admin/resources", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ resource: "services", id: s.id, data: { is_published: !s.is_published } }),
+                        });
+                        showToast("Service visibility updated.");
+                        loadTabData("services");
+                      }}
+                      className={`px-3 py-1.5 text-xs font-semibold text-white ${s.is_published ? "bg-[#176B3A]" : "bg-[#68756D]"}`}
+                    >
+                      {s.is_published ? "Published" : "Hidden"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* TAB 6: PROJECTS & TESTIMONIALS */}
+          {tab === "projects" && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <h2 className="font-heading text-base font-bold text-[#202B25]">Verified Projects ({projects.length})</h2>
+                {projects.map((p) => (
+                  <div key={String(p.id)} className="border border-[#DDE5DF] bg-white p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-[#202B25]">{String(p.title)}</p>
+                      <p className="text-xs text-[#68756D]">{String(p.service_category)} • {String(p.location)}</p>
+                    </div>
+                    <button
+                      onClick={async () => {
+                        await fetch("/api/admin/resources", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ resource: "projects", id: p.id, data: { is_published: !p.is_published } }),
+                        });
+                        showToast("Project visibility updated.");
+                        loadTabData("projects");
+                      }}
+                      className={`px-3 py-1 text-xs font-semibold text-white ${p.is_published ? "bg-[#176B3A]" : "bg-[#68756D]"}`}
+                    >
+                      {p.is_published ? "Published" : "Draft"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-4">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const r = await fetch("/api/admin/resources", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ resource: "testimonials", data: newTestimonial }),
+                    });
+                    if (r.ok) {
+                      showToast("Verified testimonial added (enable Show Testimonials in Settings to display publicly).");
+                      setNewTestimonial({ customer_name: "", organization: "", position: "", feedback: "", is_published: true });
+                      loadTabData("projects");
+                    }
+                  }}
+                  className="border border-[#DDE5DF] bg-white p-5 space-y-3"
+                >
+                  <h2 className="font-heading text-base font-bold text-[#103D2B]">Add Genuine Client Testimonial</h2>
+                  <input required placeholder="Client Full Name" value={newTestimonial.customer_name} onChange={(e) => setNewTestimonial({ ...newTestimonial, customer_name: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input placeholder="Organization" value={newTestimonial.organization} onChange={(e) => setNewTestimonial({ ...newTestimonial, organization: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                    <input placeholder="Position" value={newTestimonial.position} onChange={(e) => setNewTestimonial({ ...newTestimonial, position: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                  </div>
+                  <textarea required rows={3} placeholder="Verified client feedback..." value={newTestimonial.feedback} onChange={(e) => setNewTestimonial({ ...newTestimonial, feedback: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                  <button type="submit" className="bg-[#176B3A] px-4 py-2 text-xs font-semibold text-white">Save Testimonial</button>
+                </form>
+                <p className="text-xs text-[#68756D]">Stored testimonials: {testimonials.length}</p>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 7: NEWS & ARTICLES */}
+          {tab === "articles" && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const r = await fetch("/api/admin/resources", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ resource: "articles", data: newArticle }),
+                  });
+                  if (r.ok) {
+                    showToast("Article published to News & Insights.");
+                    setNewArticle({ title: "", excerpt: "", content: "", is_published: true });
+                    loadTabData("articles");
+                  }
+                }}
+                className="lg:col-span-5 border border-[#DDE5DF] bg-white p-5 space-y-3"
+              >
+                <h2 className="font-heading text-base font-bold text-[#103D2B]">Publish News / Insight</h2>
+                <input required placeholder="Article Title" value={newArticle.title} onChange={(e) => setNewArticle({ ...newArticle, title: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                <textarea required rows={2} placeholder="Short Excerpt / SEO Description" value={newArticle.excerpt} onChange={(e) => setNewArticle({ ...newArticle, excerpt: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                <textarea required rows={5} placeholder="Full Article Content" value={newArticle.content} onChange={(e) => setNewArticle({ ...newArticle, content: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                <button type="submit" className="w-full bg-[#176B3A] py-2.5 text-xs font-semibold text-white">Publish Article</button>
+              </form>
+              <div className="lg:col-span-7 space-y-3">
+                {articles.map((a) => (
+                  <div key={String(a.id)} className="border border-[#DDE5DF] bg-white p-4 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-[#202B25]">{String(a.title)}</p>
+                      <p className="text-xs text-[#68756D]">{String(a.category_name || "General")} • {String(a.author_name)}</p>
+                    </div>
+                    <Link href={`/news/${a.slug}`} target="_blank" className="text-xs font-semibold text-[#176B3A]">View</Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 8: CAREERS */}
+          {tab === "careers" && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const r = await fetch("/api/admin/resources", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ resource: "jobs", data: newJob }),
+                  });
+                  if (r.ok) {
+                    showToast("Job listing published on Careers page.");
+                    setNewJob({ title: "", department: "Operations", location: "Monrovia, Liberia", employment_type: "Full-time", summary: "", is_published: true });
+                    loadTabData("careers");
+                  }
+                }}
+                className="lg:col-span-5 border border-[#DDE5DF] bg-white p-5 space-y-3"
+              >
+                <h2 className="font-heading text-base font-bold text-[#103D2B]">Publish Job Opening</h2>
+                <input required placeholder="Job Title (e.g. Janitorial Supervisor)" value={newJob.title} onChange={(e) => setNewJob({ ...newJob, title: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input placeholder="Department" value={newJob.department} onChange={(e) => setNewJob({ ...newJob, department: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                  <input placeholder="Location" value={newJob.location} onChange={(e) => setNewJob({ ...newJob, location: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
+                </div>
+                <textarea required rows={3} placeholder="Role summary & requirements" value={newJob.summary} onChange={(e) => setNewJob({ ...newJob, summary: e.target.value })} className="w-full border border-[#CBD6CE] px-3 py-2 text-xs" />
+                <button type="submit" className="w-full bg-[#176B3A] py-2.5 text-xs font-semibold text-white">Publish Vacancy</button>
+              </form>
+
+              <div className="lg:col-span-7 space-y-4">
+                <h3 className="font-heading text-sm font-bold text-[#202B25]">Job Listings ({jobs.length}) &amp; Applications ({applications.length})</h3>
+                {applications.length === 0 ? (
+                  <div className="border border-[#DDE5DF] bg-white p-6 text-xs text-[#68756D]">No employment applications submitted yet.</div>
+                ) : (
+                  applications.map((app) => (
+                    <div key={String(app.id)} className="border border-[#DDE5DF] bg-white p-4 flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-bold text-[#202B25]">{String(app.full_name)} — {String(app.position_title)}</p>
+                        <p className="text-xs text-[#68756D]">{String(app.phone)} • {String(app.residential_location)} • {String(app.availability)}</p>
+                      </div>
+                      <select
+                        value={String(app.status)}
+                        onChange={async (e) => {
+                          await fetch("/api/careers/apply", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: app.id, status: e.target.value }),
+                          });
+                          showToast("Application status updated.");
+                          loadTabData("careers");
+                        }}
+                        className="border border-[#CBD6CE] px-2 py-1 text-xs"
+                      >
+                        <option>New</option>
+                        <option>Shortlisted</option>
+                        <option>Interviewed</option>
+                        <option>Hired</option>
+                        <option>Archived</option>
+                      </select>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 9: CONTACT MESSAGES */}
+          {tab === "messages" && (
+            <div className="space-y-3">
+              {messages.length === 0 ? (
+                <div className="border border-[#DDE5DF] bg-white p-8 text-xs text-[#68756D]">No contact messages received yet.</div>
+              ) : (
+                messages.map((m) => (
+                  <div key={String(m.id)} className="border border-[#DDE5DF] bg-white p-5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#176B3A]">{String(m.inquiry_type)} — {String(m.subject)}</span>
+                      <span className="text-xs bg-[#F5F8F4] border border-[#DDE5DF] px-2 py-0.5">{String(m.status)}</span>
+                    </div>
+                    <p className="text-xs text-[#68756D]">{String(m.full_name)} ({String(m.phone)} {m.email ? `• ${m.email}` : ""})</p>
+                    <p className="text-sm text-[#202B25]">{String(m.message)}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* TAB 10: MEDIA LIBRARY */}
+          {tab === "media" && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {media.map((m) => (
+                <div key={String(m.id)} className="border border-[#DDE5DF] bg-white overflow-hidden">
+                  <img src={String(m.file_path)} alt={String(m.alt_text || m.title)} className="h-40 w-full object-cover" />
+                  <div className="p-3">
+                    <p className="text-xs font-bold text-[#202B25] truncate">{String(m.title)}</p>
+                    <p className="text-[11px] text-[#68756D]">{String(m.category)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* TAB 11: USERS & ROLES */}
+          {tab === "users" && (
+            <div className="space-y-6">
+              <div className="border border-[#DDE5DF] bg-white overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F5F8F4] border-b border-[#DDE5DF] uppercase text-[#68756D]">
+                    <tr>
+                      <th className="p-3">Name</th>
+                      <th className="p-3">Email</th>
+                      <th className="p-3">Role</th>
+                      <th className="p-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EEF3EF]">
+                    {users.map((u) => (
+                      <tr key={String(u.id)}>
+                        <td className="p-3 font-semibold">{String(u.full_name)}</td>
+                        <td className="p-3 text-[#68756D]">{String(u.email)}</td>
+                        <td className="p-3 font-medium text-[#176B3A]">{String(u.role_name)}</td>
+                        <td className="p-3">{u.is_active ? "Active" : "Disabled"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {roles.map((r) => (
+                  <div key={String(r.id)} className="border border-[#DDE5DF] bg-white p-4">
+                    <p className="font-heading text-sm font-bold text-[#103D2B]">{String(r.name)}</p>
+                    <p className="mt-1 text-xs text-[#68756D]">{String(r.description)}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 12: COMPANY SETTINGS */}
+          {tab === "settings" && settings && (
+            <form onSubmit={saveSettings} className="max-w-3xl border border-[#DDE5DF] bg-white p-6 space-y-5">
+              <h2 className="font-heading text-base font-bold text-[#103D2B]">
+                Official Contact Details, Branding &amp; Feature Flags
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                {[
+                  ["company_name", "Brand Name"],
+                  ["legal_name", "Legal Company Name"],
+                  ["phone_primary", "Primary Telephone"],
+                  ["phone_secondary", "Secondary Telephone"],
+                  ["whatsapp_number", "WhatsApp Business Number (digits, e.g. 231888603603)"],
+                  ["email_general", "Official General Email"],
+                  ["email_quotations", "Quotations Email"],
+                  ["website_domain", "Website Domain (once configured)"],
+                  ["operating_hours", "Operating Hours"],
+                  ["google_maps_embed_url", "Google Maps Embed URL (optional)"],
+                ].map(([key, label]) => (
+                  <div key={key}>
+                    <label className="block font-semibold uppercase tracking-wider text-[#68756D] mb-1">{label}</label>
+                    <input
+                      type="text"
+                      value={String(settings[key] ?? "")}
+                      onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                      className="w-full border border-[#CBD6CE] px-3 py-2 text-xs text-[#202B25]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#68756D] mb-1">Office Address</label>
+                <input
+                  type="text"
+                  value={String(settings.address ?? "")}
+                  onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+                  className="w-full border border-[#CBD6CE] px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div className="border-t border-[#DDE5DF] pt-4 space-y-2.5 text-xs">
+                <p className="font-bold uppercase tracking-wider text-[#103D2B]">Public Feature Flags</p>
+                {[
+                  ["customer_portal_enabled", "Enable Customer Portal (/portal)"],
+                  ["show_projects", "Show Verified Projects Portfolio publicly"],
+                  ["show_testimonials", "Show Client Testimonials publicly (only enable after adding genuine testimonials)"],
+                ].map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settings[key])}
+                      onChange={(e) => setSettings({ ...settings, [key]: e.target.checked ? 1 : 0 })}
+                      className="accent-[#176B3A]"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+
+              <button type="submit" className="bg-[#176B3A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#103D2B]">
+                Save Company Settings
+              </button>
+            </form>
+          )}
+
+          {/* TAB 13: AUDIT & NOTIFICATION DELIVERY LOGS */}
+          {tab === "audit" && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="border border-[#DDE5DF] bg-white p-5">
+                <h2 className="font-heading text-sm font-bold text-[#103D2B] mb-3">Audit Logs ({auditLogs.length})</h2>
+                <div className="divide-y divide-[#EEF3EF] max-h-96 overflow-y-auto text-xs">
+                  {auditLogs.map((l) => (
+                    <div key={String(l.id)} className="py-2">
+                      <span className="font-bold text-[#176B3A]">{String(l.action)}</span> on {String(l.entity_type)} #{String(l.entity_id || "-")}
+                      <p className="text-[11px] text-[#68756D]">{String(l.user_email)} • {String(l.created_at)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="border border-[#DDE5DF] bg-white p-5">
+                <h2 className="font-heading text-sm font-bold text-[#103D2B] mb-3">Notification Delivery Logs ({deliveryLogs.length})</h2>
+                <div className="divide-y divide-[#EEF3EF] max-h-96 overflow-y-auto text-xs">
+                  {deliveryLogs.length === 0 ? (
+                    <p className="text-[#68756D]">No outbound notifications logged yet.</p>
+                  ) : (
+                    deliveryLogs.map((d) => (
+                      <div key={String(d.id)} className="py-2">
+                        <span className="font-semibold">{String(d.channel)}</span> &rarr; {String(d.recipient)} ({String(d.status)})
+                        <p className="text-[11px] text-[#68756D]">{String(d.subject)} • {String(d.created_at)}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

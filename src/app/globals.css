@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-eco-primary: #176B3A;
+  --color-eco-forest: #103D2B;
+  --color-eco-secondary: #65A844;
+  --color-eco-surface: #F5F8F4;
+  --color-eco-charcoal: #202B25;
+  --color-eco-muted: #68756D;
+  --color-eco-border: #DDE5DF;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #ffffff;
+  color: #202B25;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
