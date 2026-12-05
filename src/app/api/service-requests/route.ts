@@ -7,6 +7,8 @@ import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
 import { dispatchNotification, checkRateLimit } from "@/lib/notifications";
+import { sendBrandedEmail, buildEmailWrapper } from "@/lib/email";
+import { getCompanySettings } from "@/lib/data";
 
 const requestSchema = z.object({
   fullName: z.string().min(2).max(120),
@@ -123,14 +125,19 @@ export async function POST(req: NextRequest) {
 
     const db = getDb();
     const sessionUser = await getSessionUser();
+    const d = parsed.data;
     let customerId: number | null = null;
     if (sessionUser?.roleSlug === "customer") {
       const c = db.prepare("SELECT id FROM customers WHERE user_id = ?").get(sessionUser.id) as { id: number } | undefined;
       customerId = c?.id ?? null;
+    } else if (d.email) {
+      const existingCust = db
+        .prepare("SELECT id FROM customers WHERE LOWER(email) = LOWER(?)")
+        .get(d.email) as { id: number } | undefined;
+      customerId = existingCust?.id ?? null;
     }
 
     const refNumber = generateRefNumber(db);
-    const d = parsed.data;
 
     const result = db
       .prepare(
@@ -186,10 +193,61 @@ export async function POST(req: NextRequest) {
       message: `${d.fullName}${d.companyName ? ` (${d.companyName})` : ""} requested ${d.serviceName} at ${d.propertyLocation}.`,
       link: "/admin?tab=inquiries",
       dedupKey: `sr-${refNumber}`,
-      recipientEmail: d.email || null,
-      templateCode: "inquiry_received",
-      subject: `Ecogreen Inquiry Received — ${refNumber}`,
     });
+
+    const settings = getCompanySettings();
+    const teamEmail = settings.email_quotations || settings.email_general;
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+    // 1. Automatically email the Ecogreen team
+    if (teamEmail) {
+      await sendBrandedEmail({
+        to: teamEmail,
+        subject: `New Quotation Request ${refNumber} — ${d.serviceName}`,
+        templateCode: "team_new_inquiry",
+        dedupKey: `team-sr-${refNumber}`,
+        html: buildEmailWrapper(
+          `New Quote Request Received (${refNumber})`,
+          `
+            <p>A new quotation request has been submitted on the Ecogreen website:</p>
+            <table style="width:100%; border-collapse:collapse; margin: 14px 0; font-size: 13px;">
+              <tr><td style="padding:6px 0; color:#68756D;">Reference:</td><td style="padding:6px 0; font-weight:700;">${refNumber}</td></tr>
+              <tr><td style="padding:6px 0; color:#68756D;">Client:</td><td style="padding:6px 0;">${d.fullName}${d.companyName ? ` (${d.companyName})` : ""}</td></tr>
+              <tr><td style="padding:6px 0; color:#68756D;">Phone / Email:</td><td style="padding:6px 0;">${d.phone}${d.email ? ` / ${d.email}` : ""}</td></tr>
+              <tr><td style="padding:6px 0; color:#68756D;">Service:</td><td style="padding:6px 0; font-weight:600;">${d.serviceName}</td></tr>
+              <tr><td style="padding:6px 0; color:#68756D;">Property &amp; Location:</td><td style="padding:6px 0;">${d.propertyType} — ${d.propertyLocation}</td></tr>
+              <tr><td style="padding:6px 0; color:#68756D;">Frequency:</td><td style="padding:6px 0;">${d.serviceFrequency}</td></tr>
+            </table>
+            ${d.additionalRequirements ? `<p><strong>Notes:</strong> ${d.additionalRequirements}</p>` : ""}
+            <p style="margin-top:18px;">
+              <a href="${siteUrl}/admin" style="background:#176B3A; color:#ffffff; padding:10px 18px; text-decoration:none; font-weight:600; display:inline-block;">
+                Review &amp; Approve in Admin Dashboard
+              </a>
+            </p>
+          `
+        ),
+      });
+    }
+
+    // 2. Automatically email the customer confirmation
+    if (d.email) {
+      await sendBrandedEmail({
+        to: d.email,
+        subject: `Ecogreen Inquiry Confirmation — ${refNumber}`,
+        templateCode: "inquiry_received",
+        dedupKey: `cust-sr-${refNumber}`,
+        html: buildEmailWrapper(
+          `We Received Your Request (${refNumber})`,
+          `
+            <p>Dear ${d.fullName},</p>
+            <p>Thank you for contacting <strong>ECO-GREEN Environmental &amp; Waste Solutions Inc.</strong> Your quotation request for <strong>${d.serviceName}</strong> at <strong>${d.propertyLocation}</strong> has been received.</p>
+            <p><strong>Reference Number:</strong> ${refNumber}</p>
+            <p>Our operations team is reviewing your request and will prepare your formal quotation. Once approved, your quotation will be sent directly to this email and will also be available in your <a href="${siteUrl}/portal" style="color:#176B3A; font-weight:600;">Ecogreen Client Portal</a>.</p>
+            <p style="font-size:12px; color:#68756D;">Please note: This confirmation is not a final price or confirmed appointment until reviewed and approved by Ecogreen management.</p>
+          `
+        ),
+      });
+    }
 
     logAudit({
       user: sessionUser,

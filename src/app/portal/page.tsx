@@ -206,45 +206,80 @@ export default function CustomerPortalPage() {
                 No quotations have been issued to your account yet.
               </div>
             ) : (
-              data.quotations.map((q) => (
-                <div key={String(q.id)} className="border border-[#DDE5DF] bg-white p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <p className="font-mono text-xs font-bold text-[#176B3A]">{String(q.quotation_number)}</p>
-                    <h3 className="font-heading text-lg font-bold text-[#202B25]">{String(q.service_description)}</h3>
-                    <p className="text-sm font-semibold text-[#103D2B] mt-1">
-                      Total: {String(q.currency)} {Number(q.total_amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                      <span className="ml-3 text-xs font-normal text-[#68756D]">Status: {String(q.status)}</span>
-                    </p>
+              data.quotations.map((q) => {
+                const lineItems = (q.items as unknown as Record<string, string | number>[]) || [];
+                return (
+                <div key={String(q.id)} className="border border-[#DDE5DF] bg-white p-6 space-y-4">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                      <p className="font-mono text-xs font-bold text-[#176B3A]">{String(q.quotation_number)}</p>
+                      <h3 className="font-heading text-lg font-bold text-[#202B25]">{String(q.service_description)}</h3>
+                      <p className="text-sm font-semibold text-[#103D2B] mt-1">
+                        Total: {String(q.currency)} {Number(q.total_amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        <span className="ml-3 text-xs font-normal text-[#68756D]">
+                          Status: <strong>{String(q.status)}</strong> {q.approved_by ? `• Approved by ${q.approved_by}` : ""}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`/api/quotations/${q.id}/pdf`}
+                        className="inline-flex items-center gap-1.5 border border-[#DDE5DF] px-3.5 py-2 text-xs font-semibold text-[#202B25] hover:border-[#176B3A]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Download PDF</span>
+                      </a>
+                      {q.status === "Sent" && (
+                        <>
+                          <button
+                            onClick={() => handleQuoteDecision(Number(q.id), "Accepted")}
+                            className="inline-flex items-center gap-1.5 bg-[#176B3A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#103D2B]"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Accept Quote</span>
+                          </button>
+                          <button
+                            onClick={() => handleQuoteDecision(Number(q.id), "Rejected")}
+                            className="inline-flex items-center gap-1.5 border border-red-300 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                            <span>Decline</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a
-                      href={`/api/quotations/${q.id}/pdf`}
-                      className="inline-flex items-center gap-1.5 border border-[#DDE5DF] px-3.5 py-2 text-xs font-semibold text-[#202B25] hover:border-[#176B3A]"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Download PDF</span>
-                    </a>
-                    {q.status === "Sent" && (
-                      <>
-                        <button
-                          onClick={() => handleQuoteDecision(Number(q.id), "Accepted")}
-                          className="inline-flex items-center gap-1.5 bg-[#176B3A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#103D2B]"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Accept</span>
-                        </button>
-                        <button
-                          onClick={() => handleQuoteDecision(Number(q.id), "Rejected")}
-                          className="inline-flex items-center gap-1.5 border border-red-300 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
-                        >
-                          <XCircle className="h-3.5 w-3.5" />
-                          <span>Decline</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
+
+                  {lineItems.length > 0 && (
+                    <div className="border-t border-[#EEF3EF] pt-3">
+                      <table className="w-full text-left text-xs">
+                        <thead className="text-[#68756D] uppercase">
+                          <tr>
+                            <th className="py-1.5">Line Item</th>
+                            <th className="py-1.5">Qty</th>
+                            <th className="py-1.5 text-right">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#F5F8F4]">
+                          {lineItems.map((it, idx) => (
+                            <tr key={idx}>
+                              <td className="py-1.5 text-[#202B25]">{String(it.description)}</td>
+                              <td className="py-1.5 text-[#68756D]">{String(it.quantity)} {String(it.unit)}</td>
+                              <td className="py-1.5 text-right font-semibold text-[#103D2B]">
+                                {String(q.currency)} {Number(it.line_total).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <p className="mt-2 text-[11px] text-[#68756D]">
+                        Payment Terms: {String(q.payment_terms || "As agreed")} • Duration: {String(q.service_duration || "As agreed")}
+                      </p>
+                    </div>
+                  )}
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         )}

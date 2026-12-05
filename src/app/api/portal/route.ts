@@ -25,11 +25,16 @@ export async function GET() {
   const requests = db
     .prepare("SELECT * FROM service_requests WHERE customer_id = ? OR LOWER(email) = LOWER(?) ORDER BY created_at DESC")
     .all(custId, user.email);
-  const quotations = db
+  const rawQuotations = db
     .prepare(
       "SELECT * FROM quotations WHERE (customer_id = ? OR LOWER(customer_email) = LOWER(?)) AND status != 'Draft' ORDER BY created_at DESC"
     )
-    .all(custId, user.email);
+    .all(custId, user.email) as Record<string, unknown>[];
+  const itemsStmt = db.prepare("SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY sort_order ASC");
+  const quotations = rawQuotations.map((q) => ({
+    ...q,
+    items: itemsStmt.all(Number(q.id)),
+  }));
   const appointments = db
     .prepare("SELECT * FROM appointments WHERE customer_id = ? ORDER BY scheduled_date ASC")
     .all(custId);

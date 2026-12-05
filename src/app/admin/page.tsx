@@ -250,7 +250,7 @@ export default function AdminDashboardPage() {
     });
     const d = await r.json();
     if (r.ok) {
-      showToast(`Quotation ${d.quotationNumber} created!`);
+      showToast(`Quotation ${d.quotationNumber} approved! Published to Client Portal & email status: ${d.emailStatus}.`);
       loadTabData("quotations");
     } else {
       showToast(d.error || "Could not create quotation.");
@@ -496,7 +496,7 @@ export default function AdminDashboardPage() {
                               }}
                               className="bg-[#176B3A] px-2.5 py-1 text-white font-semibold hover:bg-[#103D2B]"
                             >
-                              Quote
+                              Approve &amp; Quote
                             </button>
                             {!r.customer_id && (
                               <button
@@ -596,7 +596,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <button type="submit" className="w-full bg-[#176B3A] py-2.5 text-xs font-semibold text-white hover:bg-[#103D2B]">
-                  Create &amp; Issue Quotation
+                  Approve &amp; Send Quote (Email + Client Portal)
                 </button>
               </form>
 

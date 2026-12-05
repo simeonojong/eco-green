@@ -4,6 +4,9 @@ import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
 import { dispatchNotification } from "@/lib/notifications";
+import { sendBrandedEmail, buildEmailWrapper } from "@/lib/email";
+import { getCompanySettings } from "@/lib/data";
+import { generateQuotationPdf } from "@/lib/pdf";
 
 const itemSchema = z.object({
   description: z.string().min(2).max(300),
@@ -93,6 +96,35 @@ export async function POST(req: NextRequest) {
   const countRow = db.prepare("SELECT COUNT(*) as c FROM quotations").get() as { c: number };
   const quoteNumber = `QT-${year}-${String(countRow.c + 1).padStart(4, "0")}`;
 
+  // Auto-link or create customer record by email so the quote is immediately visible in Client Portal
+  let resolvedCustomerId = d.customerId || null;
+  if (!resolvedCustomerId && d.customerEmail) {
+    const existingCust = db
+      .prepare("SELECT id FROM customers WHERE LOWER(email) = LOWER(?)")
+      .get(d.customerEmail) as { id: number } | undefined;
+    if (existingCust) {
+      resolvedCustomerId = existingCust.id;
+    } else {
+      const portalUser = db
+        .prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)")
+        .get(d.customerEmail) as { id: number } | undefined;
+      const createdCust = db
+        .prepare(
+          `INSERT INTO customers (user_id, full_name, company_name, customer_type, email, phone, address)
+           VALUES (?, ?, ?, 'Corporate', ?, ?, ?)`
+        )
+        .run(
+          portalUser?.id ?? null,
+          d.customerName,
+          d.customerCompany || null,
+          d.customerEmail,
+          d.customerPhone || "",
+          d.customerAddress || null
+        );
+      resolvedCustomerId = Number(createdCust.lastInsertRowid);
+    }
+  }
+
   const res = db
     .prepare(
       `INSERT INTO quotations (
@@ -105,7 +137,7 @@ export async function POST(req: NextRequest) {
     .run(
       quoteNumber,
       d.serviceRequestId || null,
-      d.customerId || null,
+      resolvedCustomerId,
       d.customerName,
       d.customerCompany || null,
       d.customerEmail || null,
@@ -143,21 +175,95 @@ export async function POST(req: NextRequest) {
 
   if (d.serviceRequestId) {
     const newSrStatus = d.status === "Sent" ? "Quotation Sent" : "Quotation Prepared";
-    db.prepare("UPDATE service_requests SET status = ?, updated_at = datetime('now') WHERE id = ?").run(
-      newSrStatus,
-      d.serviceRequestId
-    );
+    db.prepare(
+      "UPDATE service_requests SET status = ?, customer_id = COALESCE(customer_id, ?), updated_at = datetime('now') WHERE id = ?"
+    ).run(newSrStatus, resolvedCustomerId, d.serviceRequestId);
   }
 
+  let emailStatus = "Not Sent (Draft)";
   if (d.status === "Sent" && d.customerEmail) {
-    dispatchNotification({
-      title: `Quotation ${quoteNumber} Issued`,
-      message: `Quotation ${quoteNumber} (${d.currency} ${totalAmount.toFixed(2)}) prepared for ${d.customerName}.`,
-      link: "/admin?tab=quotations",
-      dedupKey: `qt-sent-${quoteNumber}`,
-      recipientEmail: d.customerEmail,
+    const settings = getCompanySettings();
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const pdfBytes = await generateQuotationPdf({
+      quotationNumber: quoteNumber,
+      issuedDate: new Date().toISOString().slice(0, 10),
+      validUntil: d.validUntil || null,
+      currency: d.currency,
+      customerName: d.customerName,
+      customerCompany: d.customerCompany || null,
+      customerEmail: d.customerEmail,
+      customerPhone: d.customerPhone || null,
+      customerAddress: d.customerAddress || null,
+      serviceDescription: d.serviceDescription,
+      items: d.items.map((i) => ({
+        description: i.description,
+        quantity: i.quantity,
+        unit: i.unit,
+        unitPrice: i.unitPrice,
+        lineTotal: i.quantity * i.unitPrice,
+      })),
+      subtotal,
+      discountAmount: d.discountAmount,
+      taxRate: d.taxRate,
+      taxAmount,
+      totalAmount,
+      paymentTerms: d.paymentTerms,
+      serviceDuration: d.serviceDuration,
+      termsAndConditions: d.termsAndConditions,
+      approvedBy: d.approvedBy || user.fullName,
+      company: {
+        legalName: settings.legal_name,
+        address: settings.address,
+        phonePrimary: settings.phone_primary,
+        phoneSecondary: settings.phone_secondary,
+        emailGeneral: settings.email_general,
+        operatingHours: settings.operating_hours,
+      },
+    });
+
+    const itemsRows = d.items
+      .map(
+        (i) =>
+          `<tr><td style="padding:6px; border-bottom:1px solid #EEF3EF;">${i.description}</td><td style="padding:6px; border-bottom:1px solid #EEF3EF;">${i.quantity} ${i.unit}</td><td style="padding:6px; border-bottom:1px solid #EEF3EF; text-align:right; font-weight:600;">${d.currency} ${(i.quantity * i.unitPrice).toFixed(2)}</td></tr>`
+      )
+      .join("");
+
+    const mailRes = await sendBrandedEmail({
+      to: d.customerEmail,
+      subject: `Approved Ecogreen Quotation ${quoteNumber}`,
       templateCode: "quotation_sent",
-      subject: `Ecogreen Quotation ${quoteNumber}`,
+      dedupKey: `qt-sent-${quoteNumber}`,
+      attachment: {
+        filename: `${quoteNumber}.pdf`,
+        contentBase64: Buffer.from(pdfBytes).toString("base64"),
+      },
+      html: buildEmailWrapper(
+        `Your Ecogreen Quotation Is Ready (${quoteNumber})`,
+        `
+          <p>Dear ${d.customerName},</p>
+          <p>Your quotation for <strong>${d.serviceDescription}</strong> has been reviewed and approved by <strong>${d.approvedBy || user.fullName}</strong>.</p>
+          <table style="width:100%; border-collapse:collapse; margin: 14px 0; font-size: 13px;">
+            <thead><tr style="background:#F5F8F4;"><th style="padding:6px; text-align:left;">Item</th><th style="padding:6px; text-align:left;">Qty</th><th style="padding:6px; text-align:right;">Total</th></tr></thead>
+            <tbody>${itemsRows}</tbody>
+          </table>
+          <p style="font-size:15px;"><strong>Total Amount: ${d.currency} ${totalAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong></p>
+          <p style="font-size:12px; color:#68756D;">Payment Terms: ${d.paymentTerms} &bull; Duration: ${d.serviceDuration}</p>
+          <p style="margin-top:18px;">
+            <a href="${siteUrl}/portal" style="background:#176B3A; color:#ffffff; padding:10px 18px; text-decoration:none; font-weight:600; display:inline-block;">
+              View &amp; Accept in Client Portal
+            </a>
+          </p>
+          <p style="font-size:12px; color:#68756D;">The official PDF quotation (${quoteNumber}.pdf) is also attached to this email.</p>
+        `
+      ),
+    });
+    emailStatus = mailRes.status;
+
+    dispatchNotification({
+      title: `Quotation ${quoteNumber} Approved & Sent`,
+      message: `Quotation ${quoteNumber} (${d.currency} ${totalAmount.toFixed(2)}) approved for ${d.customerName} and published to Client Portal.`,
+      link: "/admin?tab=quotations",
+      dedupKey: `qt-inapp-${quoteNumber}`,
     });
   }
 
@@ -166,8 +272,11 @@ export async function POST(req: NextRequest) {
     action: "CREATE_QUOTATION",
     entityType: "quotation",
     entityId: quotationId,
-    details: { quoteNumber, totalAmount, currency: d.currency },
+    details: { quoteNumber, totalAmount, currency: d.currency, emailStatus },
   });
 
-  return NextResponse.json({ id: quotationId, quotationNumber: quoteNumber, totalAmount }, { status: 201 });
+  return NextResponse.json(
+    { id: quotationId, quotationNumber: quoteNumber, totalAmount, emailStatus, portalVisible: d.status === "Sent" },
+    { status: 201 }
+  );
 }
