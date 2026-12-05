@@ -42,7 +42,58 @@ export async function GET() {
     .prepare("SELECT * FROM customer_feedback WHERE customer_id = ? ORDER BY created_at DESC")
     .all(custId);
 
-  return NextResponse.json({ customer, properties, requests, quotations, appointments, feedback });
+  const today = new Date().toISOString().slice(0, 10);
+  const rawJobs = db
+    .prepare("SELECT * FROM client_jobs WHERE customer_id = ? ORDER BY created_at DESC")
+    .all(custId) as Record<string, unknown>[];
+  const payments = db
+    .prepare(
+      `SELECT p.*, j.job_number, j.title as job_title
+       FROM financial_payments p
+       LEFT JOIN client_jobs j ON p.job_id = j.id
+       WHERE p.customer_id = ?
+       ORDER BY p.payment_date DESC, p.id DESC`
+    )
+    .all(custId) as Record<string, unknown>[];
+
+  const paidByJob = new Map<number, number>();
+  for (const p of payments) {
+    if (p.job_id) {
+      const jid = Number(p.job_id);
+      paidByJob.set(jid, (paidByJob.get(jid) || 0) + Number(p.amount || 0));
+    }
+  }
+
+  const jobs: Record<string, unknown>[] = rawJobs.map((j) => {
+    const contract = Number(j.contract_amount || 0);
+    const paid = paidByJob.get(Number(j.id)) || 0;
+    const balance = Math.max(0, Number((contract - paid).toFixed(2)));
+    const dueDate = j.due_date ? String(j.due_date) : null;
+    const isOverdue = Boolean(dueDate && balance > 0 && dueDate < today && j.status !== "Cancelled");
+    return { ...j, amount_paid: paid, balance_due: balance, is_overdue: isOverdue };
+  });
+
+  const totalBilled = Number(
+    jobs.filter((j) => j.status !== "Cancelled").reduce((s, j) => s + Number(j.contract_amount || 0), 0).toFixed(2)
+  );
+  const totalPaid = Number(payments.reduce((s, p) => s + Number(p.amount || 0), 0).toFixed(2));
+  const totalBalance = Math.max(0, Number((totalBilled - totalPaid).toFixed(2)));
+  const overdueAmount = Number(
+    jobs.filter((j) => j.is_overdue).reduce((s, j) => s + Number(j.balance_due || 0), 0).toFixed(2)
+  );
+
+  return NextResponse.json({
+    user: { email: user.email, fullName: user.fullName, roleName: user.roleName },
+    customer,
+    properties,
+    requests,
+    quotations,
+    appointments,
+    feedback,
+    jobs,
+    payments,
+    financialSummary: { totalBilled, totalPaid, totalBalance, overdueAmount },
+  });
 }
 
 export async function POST(req: NextRequest) {

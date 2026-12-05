@@ -1,0 +1,18 @@
+{
+  "name": "ECOgreen Environmental & Waste Solutions",
+  "short_name": "ECOgreen",
+  "description": "ECO-GREEN Environmental & Waste Solutions Inc. — Client Portal & Office Operations App (Monrovia, Liberia)",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#0D261C",
+  "theme_color": "#0D261C",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/images/ecogreen/logo-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

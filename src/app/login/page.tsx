@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, ArrowRight, AlertCircle, ArrowLeft } from "lucide-react";
 import { EcogreenLogo } from "@/components/brand/EcogreenLogo";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -53,21 +54,21 @@ export default function LoginPage() {
   }
 
   const inputClass =
-    "w-full border border-[#CBD6CE] bg-white px-3.5 py-2.5 text-sm text-[#202B25] focus:border-[#176B3A] focus:outline-none";
+    "w-full border border-[#CBD6CE] bg-white px-3.5 py-2.5 text-sm text-[#0D261C] focus:border-[#176B3A] focus:outline-none";
 
   return (
-    <div className="min-h-screen bg-[#F5F8F4] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-md space-y-6">
+    <div className="min-h-screen bg-[#F7F9F7] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-md space-y-5">
         <div className="flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B3A]">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B3A] hover:text-[#0D261C]">
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Website</span>
           </Link>
           <EcogreenLogo />
         </div>
 
-        <div className="border border-[#DDE5DF] bg-white p-8 space-y-6">
-          <div className="flex border border-[#DDE5DF] bg-[#F5F8F4] p-1">
+        <div className="border border-[#DCE3DE] bg-white p-8 space-y-6">
+          <div className="flex border border-[#DCE3DE] bg-[#F7F9F7] p-1">
             <button
               type="button"
               onClick={() => {
@@ -75,10 +76,10 @@ export default function LoginPage() {
                 setError("");
               }}
               className={`flex-1 py-2 text-xs font-semibold ${
-                mode === "login" ? "bg-[#176B3A] text-white" : "text-[#202B25]"
+                mode === "login" ? "bg-[#0D261C] text-white" : "text-[#425048]"
               }`}
             >
-              Sign In (Staff / Client)
+              Sign In
             </button>
             <button
               type="button"
@@ -87,7 +88,7 @@ export default function LoginPage() {
                 setError("");
               }}
               className={`flex-1 py-2 text-xs font-semibold ${
-                mode === "register" ? "bg-[#176B3A] text-white" : "text-[#202B25]"
+                mode === "register" ? "bg-[#0D261C] text-white" : "text-[#425048]"
               }`}
             >
               Client Registration
@@ -95,13 +96,13 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <h1 className="font-heading text-2xl font-bold text-[#103D2B]">
-              {mode === "login" ? "Account Sign In" : "Create Client Portal Account"}
+            <h1 className="font-heading text-2xl font-bold text-[#0D261C]">
+              {mode === "login" ? "System Sign In" : "Create Client Account"}
             </h1>
             <p className="mt-1 text-xs text-[#68756D]">
               {mode === "login"
-                ? "Sign in to access the Ecogreen Administration Dashboard or Client Portal."
-                : "Track service requests, review quotations, and manage properties."}
+                ? "Sign in with your authorized staff or client credentials."
+                : "Monitor jobs, retainer schedules, quotations, and payment balances."}
             </p>
           </div>
 
@@ -121,7 +122,7 @@ export default function LoginPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1">Company</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1">Organization</label>
                     <input type="text" value={companyName} onChange={(e) => setCompanyName(e.target.value)} className={inputClass} />
                   </div>
                   <div>
@@ -154,22 +155,17 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#176B3A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#103D2B] disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 bg-[#176B3A] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#0D261C] disabled:opacity-60 transition-colors"
             >
               <Lock className="h-4 w-4" />
               <span>{loading ? "Authenticating..." : mode === "login" ? "Sign In" : "Create Account"}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
-
-          {mode === "login" && (
-            <div className="border-t border-[#DDE5DF] pt-4 text-[11px] text-[#68756D] space-y-1">
-              <p className="font-semibold text-[#202B25]">Initial Setup Accounts:</p>
-              <p>Super Admin: <code className="bg-[#F5F8F4] px-1">admin@ecogreenliberia.com</code> / <code className="bg-[#F5F8F4] px-1">Ecogreen@2026!</code></p>
-              <p>Client Portal: <code className="bg-[#F5F8F4] px-1">client@ecogreenliberia.com</code> / <code className="bg-[#F5F8F4] px-1">Client@2026!</code></p>
-            </div>
-          )}
         </div>
+
+        {/* Downloadable Mobile App (PWA) Card right on the Login Page */}
+        <InstallAppButton />
       </div>
     </div>
   );

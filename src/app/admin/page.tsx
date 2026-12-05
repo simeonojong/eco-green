@@ -23,8 +23,14 @@ import {
   CheckCircle2,
   ExternalLink,
   Bell,
+  DollarSign,
+  KeyRound,
 } from "lucide-react";
 import { EcogreenLogo } from "@/components/brand/EcogreenLogo";
+import { FinanceAndAccountsPanel } from "@/components/admin/FinanceAndAccountsPanel";
+import { UsersRolesPanel } from "@/components/admin/UsersRolesPanel";
+import { AccountSecurityForm } from "@/components/account/AccountSecurityForm";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 const CRM_STATUSES = [
   "New Inquiry",
@@ -43,6 +49,7 @@ const CRM_STATUSES = [
 
 type TabId =
   | "overview"
+  | "finance"
   | "inquiries"
   | "quotations"
   | "appointments"
@@ -54,7 +61,8 @@ type TabId =
   | "media"
   | "users"
   | "settings"
-  | "audit";
+  | "audit"
+  | "account";
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -276,6 +284,7 @@ export default function AdminDashboardPage() {
 
   const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: "overview", label: "Overview & Analytics", icon: LayoutDashboard },
+    { id: "finance", label: "Finance & Client Accounts", icon: DollarSign },
     { id: "inquiries", label: "CRM & Inquiries", icon: Inbox },
     { id: "quotations", label: "Quotations & PDF", icon: FileText },
     { id: "appointments", label: "Appointments", icon: Calendar },
@@ -285,9 +294,10 @@ export default function AdminDashboardPage() {
     { id: "careers", label: "Careers & Hiring", icon: Users },
     { id: "messages", label: "Contact Messages", icon: MessageSquare },
     { id: "media", label: "Media Library", icon: ImageIcon },
-    { id: "users", label: "Users & Roles", icon: Shield },
+    { id: "users", label: "Users, Roles & Permissions", icon: Shield },
     { id: "settings", label: "Company Settings", icon: Settings },
     { id: "audit", label: "Audit & Notifications", icon: Bell },
+    { id: "account", label: "My Login & Security", icon: KeyRound },
   ];
 
   const metrics = (overview?.metrics || {}) as Record<string, number>;
@@ -327,6 +337,7 @@ export default function AdminDashboardPage() {
             <p className="font-semibold text-white">{user?.fullName}</p>
             <p className="text-white/60">{user?.roleName}</p>
           </div>
+          <InstallAppButton compact />
           <button
             onClick={handleLogout}
             className="w-full inline-flex items-center justify-center gap-2 border border-white/20 py-2 text-xs text-white/85 hover:bg-white/10"
@@ -411,6 +422,9 @@ export default function AdminDashboardPage() {
               </div>
             </div>
           )}
+
+          {/* TAB 1B: FINANCE & CLIENT ACCOUNTS */}
+          {tab === "finance" && <FinanceAndAccountsPanel onToast={showToast} />}
 
           {/* TAB 2: CRM INQUIRIES */}
           {tab === "inquiries" && (
@@ -914,40 +928,19 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {/* TAB 11: USERS & ROLES */}
-          {tab === "users" && (
-            <div className="space-y-6">
-              <div className="border border-[#DDE5DF] bg-white overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F5F8F4] border-b border-[#DDE5DF] uppercase text-[#68756D]">
-                    <tr>
-                      <th className="p-3">Name</th>
-                      <th className="p-3">Email</th>
-                      <th className="p-3">Role</th>
-                      <th className="p-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EEF3EF]">
-                    {users.map((u) => (
-                      <tr key={String(u.id)}>
-                        <td className="p-3 font-semibold">{String(u.full_name)}</td>
-                        <td className="p-3 text-[#68756D]">{String(u.email)}</td>
-                        <td className="p-3 font-medium text-[#176B3A]">{String(u.role_name)}</td>
-                        <td className="p-3">{u.is_active ? "Active" : "Disabled"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {roles.map((r) => (
-                  <div key={String(r.id)} className="border border-[#DDE5DF] bg-white p-4">
-                    <p className="font-heading text-sm font-bold text-[#103D2B]">{String(r.name)}</p>
-                    <p className="mt-1 text-xs text-[#68756D]">{String(r.description)}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+          {/* TAB 11: USERS, ROLES & PERMISSIONS */}
+          {tab === "users" && <UsersRolesPanel onToast={showToast} />}
+
+          {/* TAB 14: MY ACCOUNT & LOGIN SECURITY */}
+          {tab === "account" && user && (
+            <AccountSecurityForm
+              initialName={user.fullName}
+              initialEmail={user.email}
+              onUpdated={(updated) => {
+                setUser({ ...user, fullName: updated.fullName, email: updated.email });
+                showToast("Your login details have been updated.");
+              }}
+            />
           )}
 
           {/* TAB 12: COMPANY SETTINGS */}

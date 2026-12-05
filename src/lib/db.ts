@@ -471,6 +471,49 @@ export function initializeSchema(db: DatabaseSync) {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS client_jobs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      job_number TEXT NOT NULL UNIQUE,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      service_request_id INTEGER REFERENCES service_requests(id) ON DELETE SET NULL,
+      quotation_id INTEGER REFERENCES quotations(id) ON DELETE SET NULL,
+      title TEXT NOT NULL,
+      service_type TEXT NOT NULL,
+      job_category TEXT NOT NULL DEFAULT 'One-Time',
+      status TEXT NOT NULL DEFAULT 'Work To Be Done',
+      location TEXT NOT NULL,
+      scheduled_date TEXT,
+      completed_date TEXT,
+      retainer_cycle TEXT,
+      contract_amount REAL NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      due_date TEXT,
+      supervisor_notes TEXT DEFAULT '',
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS financial_payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      receipt_number TEXT NOT NULL UNIQUE,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      job_id INTEGER REFERENCES client_jobs(id) ON DELETE SET NULL,
+      amount REAL NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      payment_method TEXT NOT NULL DEFAULT 'Bank Transfer',
+      payment_date TEXT NOT NULL,
+      reference_code TEXT,
+      notes TEXT,
+      recorded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_client_jobs_customer ON client_jobs(customer_id);
+    CREATE INDEX IF NOT EXISTS idx_client_jobs_status ON client_jobs(status);
+    CREATE INDEX IF NOT EXISTS idx_financial_payments_customer ON financial_payments(customer_id);
+    CREATE INDEX IF NOT EXISTS idx_financial_payments_job ON financial_payments(job_id);
+
     CREATE INDEX IF NOT EXISTS idx_service_requests_status ON service_requests(status);
     CREATE INDEX IF NOT EXISTS idx_service_requests_created ON service_requests(created_at);
     CREATE INDEX IF NOT EXISTS idx_quotations_status ON quotations(status);
