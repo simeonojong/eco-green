@@ -551,6 +551,10 @@ export function initializeSchema(db: DatabaseSync) {
 
   const userCols = db.prepare("PRAGMA table_info(users)").all() as { name: string }[];
   if (!userCols.some((c) => c.name === "avatar_url")) {
-    db.exec("ALTER TABLE users ADD COLUMN avatar_url TEXT DEFAULT '';");
+    try {
+      db.exec("ALTER TABLE users ADD COLUMN avatar_url TEXT DEFAULT '';");
+    } catch {
+      // Column already added by a concurrent worker
+    }
   }
 }
