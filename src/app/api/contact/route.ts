@@ -4,6 +4,12 @@ import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
 import { dispatchNotification, checkRateLimit } from "@/lib/notifications";
+import {
+  hasCloudDb,
+  createCloudContactMessage,
+  listCloudContactMessages,
+  updateCloudContactMessageStatus,
+} from "@/lib/neon-workflow";
 
 const contactSchema = z.object({
   inquiryType: z.enum(["General", "Corporate"]).default("General"),
@@ -21,6 +27,10 @@ export async function GET() {
   const user = await getSessionUser();
   if (!user || !hasPermission(user, "messages.manage")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  if (hasCloudDb()) {
+    const messages = await listCloudContactMessages();
+    return NextResponse.json({ messages });
   }
   const db = getDb();
   const messages = db.prepare("SELECT * FROM contact_messages ORDER BY created_at DESC").all();
@@ -55,6 +65,15 @@ export async function POST(req: NextRequest) {
       .run(d.inquiryType, d.fullName, d.companyName || null, d.email || null, d.phone, d.subject, d.message);
 
     const msgId = Number(res.lastInsertRowid);
+    if (hasCloudDb()) {
+      await createCloudContactMessage({
+        fullName: d.fullName,
+        email: d.email || "no-email@ecogreenliberia.com",
+        phone: d.phone,
+        subject: `[${d.inquiryType}] ${d.subject}`,
+        message: d.message,
+      });
+    }
     dispatchNotification({
       title: `New ${d.inquiryType} Contact Message`,
       message: `${d.fullName}: ${d.subject}`,
@@ -79,6 +98,9 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const { id, status } = await req.json();
+  if (hasCloudDb()) {
+    await updateCloudContactMessageStatus(Number(id), String(status), user.fullName);
+  }
   const db = getDb();
   db.prepare("UPDATE contact_messages SET status = ? WHERE id = ?").run(status, Number(id));
   logAudit({ user, action: "UPDATE_CONTACT_MESSAGE", entityType: "contact_message", entityId: id, details: { status } });

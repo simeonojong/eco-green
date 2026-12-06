@@ -29,6 +29,7 @@ import {
   Printer,
   Menu,
   X,
+  ClipboardCheck,
 } from "lucide-react";
 import { EcogreenLogo } from "@/components/brand/EcogreenLogo";
 import { FinanceAndAccountsPanel } from "@/components/admin/FinanceAndAccountsPanel";
@@ -36,6 +37,7 @@ import { UsersRolesPanel } from "@/components/admin/UsersRolesPanel";
 import { AccountSecurityForm } from "@/components/account/AccountSecurityForm";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { ChatPanel } from "@/components/chat/ChatPanel";
+import { WorkflowIntakePanel } from "@/components/admin/WorkflowIntakePanel";
 
 const CRM_STATUSES = [
   "New Inquiry",
@@ -53,6 +55,7 @@ const CRM_STATUSES = [
 ];
 
 type TabId =
+  | "intake"
   | "overview"
   | "finance"
   | "chat"
@@ -81,7 +84,7 @@ export default function AdminDashboardPage() {
     avatarUrl?: string;
     permissions?: string[];
   } | null>(null);
-  const [tab, setTab] = useState<TabId>("overview");
+  const [tab, setTab] = useState<TabId>("intake");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
@@ -309,6 +312,7 @@ export default function AdminDashboardPage() {
     icon: React.ComponentType<{ className?: string }>;
     perm?: string;
   }[] = [
+    { id: "intake", label: "Intake & Approvals", icon: ClipboardCheck, perm: "dashboard.view" },
     { id: "overview", label: "Overview & Reports", icon: LayoutDashboard, perm: "dashboard.view" },
     { id: "finance", label: "Finance & Client Accounts", icon: DollarSign, perm: "customers.manage" },
     { id: "chat", label: "Client Support Chat", icon: MessageCircle, perm: "dashboard.view" },
@@ -483,6 +487,15 @@ export default function AdminDashboardPage() {
         )}
 
         <main className="p-4 sm:p-6 pb-24 lg:pb-6 space-y-6 flex-1 min-w-0 overflow-x-hidden">
+          {/* TAB 0: INTAKE & APPROVALS WORKFLOW */}
+          {tab === "intake" && user && (
+            <WorkflowIntakePanel
+              roleSlug={user.roleSlug}
+              permissions={user.permissions || []}
+              onToast={showToast}
+            />
+          )}
+
           {/* TAB 1: OVERVIEW */}
           {tab === "overview" && (
             <div className="space-y-6">
@@ -1217,10 +1230,10 @@ export default function AdminDashboardPage() {
       >
         <div className="grid grid-cols-5 h-15">
           {[
+            { id: "intake" as TabId, label: "Intake", icon: ClipboardCheck, perm: "dashboard.view" },
             { id: "overview" as TabId, label: "Overview", icon: LayoutDashboard, perm: "dashboard.view" },
             { id: "finance" as TabId, label: "Finance", icon: DollarSign, perm: "customers.manage" },
             { id: "chat" as TabId, label: "Chat", icon: MessageCircle, perm: "dashboard.view" },
-            { id: "inquiries" as TabId, label: "Inquiries", icon: Inbox, perm: "inquiries.view" },
           ]
             .filter((i) => can(i.perm))
             .map((item) => {

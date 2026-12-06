@@ -3,12 +3,103 @@ import { getDb } from "./db";
 
 let seeded = false;
 
+function ensureOfficeWorkflowRoles(db: ReturnType<typeof getDb>) {
+  // Always ensure Receptionist, CEO, and Technician roles, workflow permissions, and starter accounts exist
+  const workflowRoles = [
+    ["receptionist", "Receptionist", "Receives all incoming quotation, assessment, and contact forms; assigns field assessment teams or forwards to Technicians and CEO"],
+    ["ceo", "CEO / Managing Director", "Reviews approved requests and assessment findings, sets official pricing, approves quotations, and oversees finance"],
+    ["technician", "Technician / Field Team", "Views assigned site assessments and approved jobs, logs assessment findings, and updates field execution status"],
+  ];
+  const insertRole = db.prepare("INSERT OR IGNORE INTO roles (slug, name, description) VALUES (?, ?, ?)");
+  for (const r of workflowRoles) insertRole.run(r[0], r[1], r[2]);
+
+  const workflowPerms = [
+    ["workflow.receptionist", "Receptionist Intake & Routing", "Workflow"],
+    ["workflow.technician", "Technician Assessments & Field Jobs", "Workflow"],
+    ["workflow.ceo", "CEO Pricing & Final Approvals", "Workflow"],
+  ];
+  const insertPerm = db.prepare("INSERT OR IGNORE INTO permissions (code, name, module) VALUES (?, ?, ?)");
+  for (const p of workflowPerms) insertPerm.run(p[0], p[1], p[2]);
+
+  const roleMap = new Map<string, number>();
+  for (const row of db.prepare("SELECT id, slug FROM roles").all() as { id: number; slug: string }[]) {
+    roleMap.set(row.slug, row.id);
+  }
+  const permMap = new Map<string, number>();
+  for (const row of db.prepare("SELECT id, code FROM permissions").all() as { id: number; code: string }[]) {
+    permMap.set(row.code, row.id);
+  }
+
+  const grants: Record<string, string[]> = {
+    super_admin: ["workflow.receptionist", "workflow.technician", "workflow.ceo"],
+    receptionist: [
+      "dashboard.view",
+      "inquiries.view",
+      "inquiries.manage",
+      "workflow.receptionist",
+      "appointments.manage",
+      "messages.manage",
+      "notifications.view",
+      "customers.manage",
+    ],
+    ceo: [
+      "dashboard.view",
+      "inquiries.view",
+      "inquiries.manage",
+      "workflow.ceo",
+      "quotations.view",
+      "quotations.manage",
+      "customers.manage",
+      "appointments.manage",
+      "messages.manage",
+      "careers.manage",
+      "audit.view",
+      "notifications.view",
+    ],
+    technician: [
+      "dashboard.view",
+      "inquiries.view",
+      "workflow.technician",
+      "appointments.manage",
+      "notifications.view",
+    ],
+  };
+
+  const insertRolePerm = db.prepare("INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)");
+  for (const [slug, codes] of Object.entries(grants)) {
+    const rid = roleMap.get(slug);
+    if (!rid) continue;
+    for (const code of codes) {
+      const pid = permMap.get(code);
+      if (pid) insertRolePerm.run(rid, pid);
+    }
+  }
+
+  // Starter staff accounts (only inserted if email does not already exist)
+  const starterStaff = [
+    ["receptionist@ecogreenliberia.com", "Reception@2026!", "Ecogreen Receptionist", "+231 888 603603", "receptionist"],
+    ["ceo@ecogreenliberia.com", "Ceo@2026!", "Ecogreen CEO", "+231 888 603603", "ceo"],
+    ["technician@ecogreenliberia.com", "Tech@2026!", "Ecogreen Field Technician", "+231 776 603603", "technician"],
+  ] as const;
+
+  const checkUser = db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)");
+  const insertUser = db.prepare(
+    "INSERT OR IGNORE INTO users (email, password_hash, full_name, phone, role_id) VALUES (?, ?, ?, ?, ?)"
+  );
+  for (const [email, pass, name, phone, slug] of starterStaff) {
+    if (!checkUser.get(email) && roleMap.get(slug)) {
+      insertUser.run(email, bcrypt.hashSync(pass, 10), name, phone, roleMap.get(slug)!);
+    }
+  }
+}
+
 export function ensureSeeded() {
   if (seeded) return;
   const db = getDb();
 
   const roleCount = db.prepare("SELECT COUNT(*) as count FROM roles").get() as { count: number };
   if (roleCount.count > 0) {
+    ensureOfficeWorkflowRoles(db);
     seeded = true;
     return;
   }
@@ -637,5 +728,6 @@ export function ensureSeeded() {
   );
   for (const t of templates) insertTpl.run(t[0], t[1], t[2], t[3], t[4]);
 
+  ensureOfficeWorkflowRoles(db);
   seeded = true;
 }

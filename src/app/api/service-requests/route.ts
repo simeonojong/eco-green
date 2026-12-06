@@ -10,6 +10,11 @@ import { dispatchNotification, checkRateLimit } from "@/lib/notifications";
 import { sendBrandedEmail, buildEmailWrapper } from "@/lib/email";
 import { getCompanySettings } from "@/lib/data";
 import { recordLifecycleEvent } from "@/lib/lifecycle";
+import {
+  hasCloudDb,
+  createCloudServiceRequest,
+  listCloudServiceRequests,
+} from "@/lib/neon-workflow";
 
 const requestSchema = z.object({
   fullName: z.string().min(2).max(120),
@@ -27,7 +32,11 @@ const requestSchema = z.object({
   serviceFrequency: z.string().min(2).max(80).default("One-time service"),
   additionalRequirements: z.string().max(2500).optional().default(""),
   preferredContactMethod: z.string().min(2).max(40).default("Phone"),
-  isCorporateContract: z.coerce.boolean().optional().default(false),
+  sourceForm: z.string().max(80).optional().default(""),
+  isCorporateContract: z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .transform((v) => v === true || v === "true" || v === "1"),
   websiteHoneypot: z.string().optional().default(""),
 });
 
@@ -49,6 +58,10 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q");
 
   if (user.roleSlug === "customer") {
+    if (hasCloudDb()) {
+      const cloudRows = await listCloudServiceRequests({ roleSlug: "customer", email: user.email });
+      return NextResponse.json({ requests: cloudRows });
+    }
     const cust = db.prepare("SELECT id FROM customers WHERE user_id = ?").get(user.id) as { id: number } | undefined;
     const rows = db
       .prepare(
@@ -62,6 +75,15 @@ export async function GET(req: NextRequest) {
 
   if (!hasPermission(user, "inquiries.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (hasCloudDb()) {
+    const cloudRows = await listCloudServiceRequests({
+      status,
+      q,
+      roleSlug: user.roleSlug,
+    });
+    return NextResponse.json({ requests: cloudRows });
   }
 
   let sql = `
@@ -171,6 +193,37 @@ export async function POST(req: NextRequest) {
       );
 
     const requestId = Number(result.lastInsertRowid);
+
+    // Persist permanently to Neon Postgres so Receptionist, Technicians & CEO always see it across all Vercel instances
+    const sourceFormLabel =
+      d.sourceForm ||
+      (d.isCorporateContract
+        ? "Corporate Proposal Form"
+        : d.additionalRequirements?.toLowerCase().includes("assessment")
+          ? "Site Assessment Form"
+          : "Quotation Form");
+
+    if (hasCloudDb()) {
+      await createCloudServiceRequest({
+        referenceNumber: refNumber,
+        sourceForm: sourceFormLabel,
+        fullName: d.fullName,
+        companyName: d.companyName,
+        customerType: d.customerType,
+        phone: d.phone,
+        email: d.email,
+        whatsapp: d.whatsapp,
+        serviceName: d.serviceName,
+        propertyType: d.propertyType,
+        propertyLocation: d.propertyLocation,
+        estimatedSize: d.estimatedSize,
+        preferredDate: d.preferredDate,
+        serviceFrequency: d.serviceFrequency,
+        additionalRequirements: d.additionalRequirements,
+        preferredContactMethod: d.preferredContactMethod,
+        isCorporateContract: Boolean(d.isCorporateContract),
+      });
+    }
 
     // Save private attachments securely (max 5MB each)
     if (uploadedFiles.length > 0) {

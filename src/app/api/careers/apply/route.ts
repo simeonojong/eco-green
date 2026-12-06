@@ -6,6 +6,12 @@ import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
 import { dispatchNotification, checkRateLimit } from "@/lib/notifications";
+import {
+  hasCloudDb,
+  createCloudJobApplication,
+  listCloudJobApplications,
+  updateCloudJobApplicationStatus,
+} from "@/lib/neon-workflow";
 
 const appSchema = z.object({
   jobListingId: z.coerce.number().optional().nullable(),
@@ -24,6 +30,10 @@ export async function GET() {
   const user = await getSessionUser();
   if (!user || !hasPermission(user, "careers.manage")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  if (hasCloudDb()) {
+    const applications = await listCloudJobApplications();
+    return NextResponse.json({ applications });
   }
   const db = getDb();
   const applications = db.prepare("SELECT * FROM job_applications ORDER BY created_at DESC").all();
@@ -102,6 +112,17 @@ export async function POST(req: NextRequest) {
       );
 
     const appId = Number(res.lastInsertRowid);
+    if (hasCloudDb()) {
+      await createCloudJobApplication({
+        jobTitle: d.positionTitle,
+        fullName: d.fullName,
+        email: d.email || "no-email@ecogreenliberia.com",
+        phone: d.phone,
+        location: d.residentialLocation,
+        coverNote: `${d.workExperience}\nAvailability: ${d.availability}`,
+        cvFileName: cvFile?.name,
+      });
+    }
     dispatchNotification({
       title: `New Job Application — ${d.positionTitle}`,
       message: `${d.fullName} (${d.residentialLocation}) applied for ${d.positionTitle}.`,
@@ -127,6 +148,9 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const { id, status, internalNotes } = await req.json();
+  if (hasCloudDb() && status) {
+    await updateCloudJobApplicationStatus(Number(id), String(status));
+  }
   const db = getDb();
   db.prepare(
     "UPDATE job_applications SET status = COALESCE(?, status), internal_notes = COALESCE(?, internal_notes), updated_at = datetime('now') WHERE id = ?"
