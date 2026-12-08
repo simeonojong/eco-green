@@ -109,6 +109,44 @@ export interface CloudWorkflowEvent {
   created_at: string;
 }
 
+export interface CloudQuotationItem {
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  line_total: number;
+}
+
+export interface CloudQuotation {
+  id: number;
+  quotation_number: string;
+  service_request_id: number | null;
+  customer_name: string;
+  customer_company: string | null;
+  customer_email: string | null;
+  customer_phone: string | null;
+  customer_address: string | null;
+  service_description: string;
+  currency: string;
+  subtotal: number;
+  discount_amount: number;
+  tax_rate: number;
+  tax_amount: number;
+  total_amount: number;
+  payment_terms: string | null;
+  service_duration: string | null;
+  valid_until: string | null;
+  terms_and_conditions: string | null;
+  approved_by: string | null;
+  status: string;
+  revision_number: number;
+  items_json: string;
+  portal_email: string | null;
+  created_at: string;
+  updated_at: string;
+  items?: CloudQuotationItem[];
+}
+
 let schemaReady = false;
 
 export function hasCloudDb(): boolean {
@@ -254,6 +292,37 @@ export async function ensureCloudSchema() {
       action TEXT NOT NULL,
       note TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS cloud_quotations (
+      id SERIAL PRIMARY KEY,
+      quotation_number TEXT NOT NULL UNIQUE,
+      service_request_id INTEGER,
+      customer_name TEXT NOT NULL,
+      customer_company TEXT,
+      customer_email TEXT,
+      customer_phone TEXT,
+      customer_address TEXT,
+      service_description TEXT NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      subtotal NUMERIC(12,2) NOT NULL DEFAULT 0,
+      discount_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+      tax_rate NUMERIC(6,2) NOT NULL DEFAULT 0,
+      tax_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+      total_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+      payment_terms TEXT,
+      service_duration TEXT,
+      valid_until TEXT,
+      terms_and_conditions TEXT,
+      approved_by TEXT,
+      status TEXT NOT NULL DEFAULT 'Sent',
+      revision_number INTEGER NOT NULL DEFAULT 1,
+      items_json TEXT NOT NULL DEFAULT '[]',
+      portal_email TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
 
@@ -895,4 +964,125 @@ export async function updateCloudJobApplicationStatus(id: number, status: string
     SET status = ${status}
     WHERE id = ${id}
   `;
+}
+
+function hydrateQuotation(row: CloudQuotation): CloudQuotation {
+  let parsedItems: CloudQuotationItem[] = [];
+  try {
+    parsedItems = JSON.parse(row.items_json || "[]");
+  } catch {
+    parsedItems = [];
+  }
+  return {
+    ...row,
+    subtotal: Number(row.subtotal || 0),
+    discount_amount: Number(row.discount_amount || 0),
+    tax_rate: Number(row.tax_rate || 0),
+    tax_amount: Number(row.tax_amount || 0),
+    total_amount: Number(row.total_amount || 0),
+    items: parsedItems,
+  };
+}
+
+export async function createCloudQuotation(input: {
+  quotationNumber: string;
+  serviceRequestId?: number | null;
+  customerName: string;
+  customerCompany?: string | null;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  customerAddress?: string | null;
+  serviceDescription: string;
+  currency: string;
+  subtotal: number;
+  discountAmount: number;
+  taxRate: number;
+  taxAmount: number;
+  totalAmount: number;
+  paymentTerms?: string | null;
+  serviceDuration?: string | null;
+  validUntil?: string | null;
+  termsAndConditions?: string | null;
+  approvedBy?: string | null;
+  status: string;
+  items: CloudQuotationItem[];
+  portalEmail?: string | null;
+}): Promise<CloudQuotation | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    INSERT INTO cloud_quotations (
+      quotation_number, service_request_id, customer_name, customer_company,
+      customer_email, customer_phone, customer_address, service_description,
+      currency, subtotal, discount_amount, tax_rate, tax_amount, total_amount,
+      payment_terms, service_duration, valid_until, terms_and_conditions,
+      approved_by, status, revision_number, items_json, portal_email
+    ) VALUES (
+      ${input.quotationNumber}, ${input.serviceRequestId || null}, ${input.customerName},
+      ${input.customerCompany || null}, ${input.customerEmail || null},
+      ${input.customerPhone || null}, ${input.customerAddress || null},
+      ${input.serviceDescription}, ${input.currency}, ${input.subtotal},
+      ${input.discountAmount}, ${input.taxRate}, ${input.taxAmount}, ${input.totalAmount},
+      ${input.paymentTerms || null}, ${input.serviceDuration || null},
+      ${input.validUntil || null}, ${input.termsAndConditions || null},
+      ${input.approvedBy || null}, ${input.status}, 1,
+      ${JSON.stringify(input.items)}, ${input.portalEmail || null}
+    )
+    RETURNING *
+  `) as unknown as CloudQuotation[];
+
+  return rows[0] ? hydrateQuotation(rows[0]) : null;
+}
+
+export async function listCloudQuotations(filter?: {
+  roleSlug?: string;
+  email?: string;
+}): Promise<CloudQuotation[]> {
+  if (!hasCloudDb()) return [];
+  await ensureCloudSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT * FROM cloud_quotations
+    ORDER BY created_at DESC
+    LIMIT 200
+  `) as unknown as CloudQuotation[];
+
+  return rows
+    .filter((q) => {
+      if (filter?.roleSlug === "customer" && filter.email) {
+        if (q.status === "Draft") return false;
+        const target = filter.email.trim().toLowerCase();
+        const matchesCustomerEmail = (q.customer_email || "").trim().toLowerCase() === target;
+        const matchesPortalEmail = (q.portal_email || "").trim().toLowerCase() === target;
+        return matchesCustomerEmail || matchesPortalEmail;
+      }
+      return true;
+    })
+    .map(hydrateQuotation);
+}
+
+export async function getCloudQuotationById(id: number): Promise<CloudQuotation | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT * FROM cloud_quotations WHERE id = ${id} LIMIT 1
+  `) as unknown as CloudQuotation[];
+  return rows[0] ? hydrateQuotation(rows[0]) : null;
+}
+
+export async function updateCloudQuotationStatus(id: number, status: string): Promise<CloudQuotation | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    UPDATE cloud_quotations
+    SET status = ${status},
+        revision_number = revision_number + 1,
+        updated_at = NOW()
+    WHERE id = ${id}
+    RETURNING *
+  `) as unknown as CloudQuotation[];
+  return rows[0] ? hydrateQuotation(rows[0]) : null;
 }

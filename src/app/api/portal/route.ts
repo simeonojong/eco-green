@@ -8,6 +8,7 @@ import {
   hasCloudDb,
   listCloudServiceRequests,
   listCloudPayments,
+  listCloudQuotations,
   listCloudWorkflowHistoryForRequests,
   updateCloudWorkflowRequest,
   getCloudServiceRequestById,
@@ -90,6 +91,9 @@ export async function GET() {
   const cloudPayments = hasCloudDb()
     ? await listCloudPayments({ email: user.email })
     : [];
+  const cloudQuotations = hasCloudDb()
+    ? await listCloudQuotations({ roleSlug: "customer", email: user.email })
+    : [];
   const cloudHistory = hasCloudDb()
     ? await listCloudWorkflowHistoryForRequests(cloudRequests.map((r) => r.id))
     : [];
@@ -130,7 +134,7 @@ export async function GET() {
     cloudRequests,
     cloudPayments,
     cloudHistory,
-    quotations,
+    quotations: cloudQuotations.length > 0 ? cloudQuotations : quotations,
     appointments,
     feedback,
     jobs,

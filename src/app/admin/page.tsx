@@ -111,6 +111,17 @@ export default function AdminDashboardPage() {
   const [settings, setSettings] = useState<Record<string, unknown> | null>(null);
 
   // Quotation Builder form
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+  const [quoteReceipt, setQuoteReceipt] = useState<{
+    quotationNumber: string;
+    totalAmount: number;
+    emailStatus: string;
+    whatsappStatus?: string;
+    whatsappDirectUrl?: string | null;
+    whatsappMessage?: string;
+    credentials?: { email: string; password: string | null; loginUrl: string } | null;
+  } | null>(null);
   const [quoteForm, setQuoteForm] = useState({
     serviceRequestId: "",
     customerName: "",
@@ -266,20 +277,39 @@ export default function AdminDashboardPage() {
 
   async function handleCreateQuotation(e: React.FormEvent) {
     e.preventDefault();
-    const r = await fetch("/api/quotations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...quoteForm,
-        serviceRequestId: quoteForm.serviceRequestId ? Number(quoteForm.serviceRequestId) : null,
-      }),
-    });
-    const d = await r.json();
-    if (r.ok) {
-      showToast(`Quotation ${d.quotationNumber} approved! Published to Client Portal & email status: ${d.emailStatus}.`);
-      loadTabData("quotations");
-    } else {
-      showToast(d.error || "Could not create quotation.");
+    setQuoteError("");
+    setQuoteSubmitting(true);
+    try {
+      const r = await fetch("/api/quotations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...quoteForm,
+          serviceRequestId: quoteForm.serviceRequestId ? Number(quoteForm.serviceRequestId) : null,
+        }),
+      });
+      const d = await r.json();
+      if (r.ok) {
+        setQuoteReceipt({
+          quotationNumber: d.quotationNumber,
+          totalAmount: d.totalAmount,
+          emailStatus: d.emailStatus,
+          whatsappStatus: d.whatsappStatus,
+          whatsappDirectUrl: d.whatsappDirectUrl,
+          whatsappMessage: d.whatsappMessage,
+          credentials: d.credentials || null,
+        });
+        showToast(`Quotation ${d.quotationNumber} approved & issued!`);
+        await loadTabData("quotations");
+      } else {
+        setQuoteError(d.error || "Could not create quotation.");
+        showToast(d.error || "Could not create quotation.");
+      }
+    } catch {
+      setQuoteError("Network error while generating quotation. Please try again.");
+      showToast("Network error while generating quotation.");
+    } finally {
+      setQuoteSubmitting(false);
     }
   }
 
@@ -708,6 +738,11 @@ export default function AdminDashboardPage() {
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
               <form onSubmit={handleCreateQuotation} className="xl:col-span-6 border border-[#DDE5DF] bg-white p-6 space-y-4">
                 <h2 className="font-heading text-base font-bold text-[#103D2B]">Generate Branded Quotation</h2>
+                {quoteError && (
+                  <div className="border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+                    {quoteError}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input required placeholder="Customer Name *" value={quoteForm.customerName} onChange={(e) => setQuoteForm({ ...quoteForm, customerName: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
                   <input placeholder="Company / Organization" value={quoteForm.customerCompany} onChange={(e) => setQuoteForm({ ...quoteForm, customerCompany: e.target.value })} className="border border-[#CBD6CE] px-3 py-2 text-xs" />
@@ -782,9 +817,54 @@ export default function AdminDashboardPage() {
                   <input type="date" value={quoteForm.validUntil} onChange={(e) => setQuoteForm({ ...quoteForm, validUntil: e.target.value })} className="border border-[#CBD6CE] px-2.5 py-2 text-xs" />
                 </div>
 
-                <button type="submit" className="w-full bg-[#176B3A] py-2.5 text-xs font-semibold text-white hover:bg-[#103D2B]">
-                  Approve &amp; Send Quote (Email + Client Portal)
+                <div className="bg-[#F5F8F4] border border-[#DDE5DF] px-3.5 py-2.5 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#526058]">Estimated Total:</span>
+                  <span className="font-heading text-base font-extrabold text-[#176B3A]">
+                    {quoteForm.currency}{" "}
+                    {(() => {
+                      const sub = quoteForm.items.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unitPrice || 0), 0);
+                      const taxable = Math.max(0, sub - Number(quoteForm.discountAmount || 0));
+                      const total = taxable + (taxable * Number(quoteForm.taxRate || 0)) / 100;
+                      return total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    })()}
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={quoteSubmitting}
+                  className="w-full bg-[#176B3A] py-2.5 text-xs font-semibold text-white hover:bg-[#103D2B] disabled:opacity-60"
+                >
+                  {quoteSubmitting ? "Generating & Sending Quote..." : "Approve & Send Quote (Email + WhatsApp + Client Portal)"}
                 </button>
+
+                {quoteReceipt && (
+                  <div className="border-2 border-[#176B3A] bg-[#F5F8F4] p-4 space-y-2.5 text-xs">
+                    <p className="font-bold text-[#103D2B]">
+                      Quotation {quoteReceipt.quotationNumber} Approved &amp; Issued!
+                    </p>
+                    <p className="text-[#526058]">Email Status: <strong>{quoteReceipt.emailStatus}</strong></p>
+                    {quoteReceipt.credentials && (
+                      <div className="bg-white border border-[#DDE5DF] p-3 space-y-1">
+                        <p className="text-[10px] font-bold uppercase text-[#176B3A]">Auto-Generated Client Portal Login</p>
+                        <p><strong>Portal URL:</strong> {quoteReceipt.credentials.loginUrl}</p>
+                        <p><strong>Login Email:</strong> <span className="font-mono">{quoteReceipt.credentials.email}</span></p>
+                        <p><strong>Password:</strong> <span className="font-mono font-bold text-[#176B3A]">{quoteReceipt.credentials.password || "(Existing password kept)"}</span></p>
+                      </div>
+                    )}
+                    {quoteReceipt.whatsappDirectUrl && (
+                      <a
+                        href={quoteReceipt.whatsappDirectUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 bg-[#25D366] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1da851]"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Send Quote &amp; Login via WhatsApp Now
+                      </a>
+                    )}
+                  </div>
+                )}
               </form>
 
               <div className="xl:col-span-6 space-y-3">

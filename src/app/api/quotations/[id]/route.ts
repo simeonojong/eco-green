@@ -4,6 +4,12 @@ import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
 import { dispatchNotification } from "@/lib/notifications";
+import {
+  hasCloudDb,
+  getCloudQuotationById,
+  updateCloudQuotationStatus,
+  updateCloudWorkflowRequest,
+} from "@/lib/neon-workflow";
 
 const patchSchema = z.object({
   status: z.enum(["Draft", "Sent", "Accepted", "Rejected"]).optional(),
@@ -22,12 +28,59 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
 
   const db = getDb();
+
+  // Check Neon Postgres first when configured
+  if (hasCloudDb()) {
+    const cloudQuote = await getCloudQuotationById(quotationId);
+    if (cloudQuote) {
+      if (user.roleSlug === "customer") {
+        const userEmail = user.email.trim().toLowerCase();
+        const ownsQuote =
+          (cloudQuote.customer_email || "").trim().toLowerCase() === userEmail ||
+          (cloudQuote.portal_email || "").trim().toLowerCase() === userEmail;
+        if (!ownsQuote || !["Accepted", "Rejected"].includes(parsed.data.status || "")) {
+          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+      } else if (!hasPermission(user, "quotations.manage")) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+
+      const nextStatus = parsed.data.status || cloudQuote.status;
+      await updateCloudQuotationStatus(quotationId, nextStatus);
+
+      if (cloudQuote.service_request_id && (nextStatus === "Accepted" || nextStatus === "Rejected")) {
+        await updateCloudWorkflowRequest({
+          id: cloudQuote.service_request_id,
+          actorName: user.fullName,
+          actorRole: user.roleName,
+          action: nextStatus === "Accepted" ? "client_accept_quote" : "client_decline_quote",
+        }).catch(() => {});
+      }
+
+      dispatchNotification({
+        title: `Quotation ${cloudQuote.quotation_number} — ${nextStatus}`,
+        message: `Quotation ${cloudQuote.quotation_number} for ${cloudQuote.customer_name} was marked as ${nextStatus}.`,
+        link: "/admin?tab=quotations",
+        dedupKey: `qt-cloud-${cloudQuote.quotation_number}-${nextStatus}-${Date.now()}`,
+      });
+
+      logAudit({
+        user,
+        action: "UPDATE_QUOTATION_STATUS",
+        entityType: "quotation",
+        entityId: quotationId,
+        details: { status: nextStatus },
+      });
+
+      return NextResponse.json({ ok: true, status: nextStatus });
+    }
+  }
+
   const quote = db.prepare("SELECT * FROM quotations WHERE id = ?").get(quotationId) as
     | Record<string, unknown>
     | undefined;
   if (!quote) return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
 
-  // Customers may only Accept or Reject their own Sent quotations
   if (user.roleSlug === "customer") {
     const cust = db.prepare("SELECT id FROM customers WHERE user_id = ?").get(user.id) as { id: number } | undefined;
     const ownsQuote =

@@ -4,6 +4,7 @@ import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { getCompanySettings } from "@/lib/data";
 import { generateQuotationPdf } from "@/lib/pdf";
+import { hasCloudDb, getCloudQuotationById } from "@/lib/neon-workflow";
 
 export async function GET(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
   ensureSeeded();
@@ -14,24 +15,54 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
   const quotationId = Number(id);
   const db = getDb();
 
-  const quote = db.prepare("SELECT * FROM quotations WHERE id = ?").get(quotationId) as
-    | Record<string, unknown>
-    | undefined;
+  let quote: Record<string, unknown> | undefined;
+  let items: { description: string; quantity: number; unit: string; unit_price: number; line_total: number }[] = [];
+
+  if (hasCloudDb()) {
+    const cloudQuote = await getCloudQuotationById(quotationId);
+    if (cloudQuote) {
+      quote = cloudQuote as unknown as Record<string, unknown>;
+      items = (cloudQuote.items || []).map((i) => ({
+        description: i.description,
+        quantity: Number(i.quantity),
+        unit: i.unit || "Service",
+        unit_price: Number(i.unit_price),
+        line_total: Number(i.line_total),
+      }));
+    }
+  }
+
+  if (!quote) {
+    quote = db.prepare("SELECT * FROM quotations WHERE id = ?").get(quotationId) as
+      | Record<string, unknown>
+      | undefined;
+    if (quote) {
+      const localItems = db
+        .prepare("SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY sort_order ASC")
+        .all(quotationId) as Record<string, unknown>[];
+      items = localItems.map((i) => ({
+        description: String(i.description),
+        quantity: Number(i.quantity),
+        unit: String(i.unit || "Service"),
+        unit_price: Number(i.unit_price),
+        line_total: Number(i.line_total),
+      }));
+    }
+  }
+
   if (!quote) return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
 
   if (user.roleSlug === "customer") {
     const cust = db.prepare("SELECT id FROM customers WHERE user_id = ?").get(user.id) as { id: number } | undefined;
+    const userEmail = user.email.trim().toLowerCase();
     const owns =
-      quote.customer_id === cust?.id ||
-      String(quote.customer_email || "").toLowerCase() === user.email.toLowerCase();
+      (cust && quote.customer_id === cust.id) ||
+      String(quote.customer_email || "").trim().toLowerCase() === userEmail ||
+      String(quote.portal_email || "").trim().toLowerCase() === userEmail;
     if (!owns) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  } else if (!hasPermission(user, "quotations.view")) {
+  } else if (!hasPermission(user, "quotations.view") && !hasPermission(user, "dashboard.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-
-  const items = db
-    .prepare("SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY sort_order ASC")
-    .all(quotationId) as Record<string, unknown>[];
 
   const settings = getCompanySettings();
   const pdfBytes = await generateQuotationPdf({
@@ -46,11 +77,11 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     customerAddress: quote.customer_address ? String(quote.customer_address) : null,
     serviceDescription: String(quote.service_description),
     items: items.map((i) => ({
-      description: String(i.description),
-      quantity: Number(i.quantity),
-      unit: String(i.unit || "Service"),
-      unitPrice: Number(i.unit_price),
-      lineTotal: Number(i.line_total),
+      description: i.description,
+      quantity: i.quantity,
+      unit: i.unit,
+      unitPrice: i.unit_price,
+      lineTotal: i.line_total,
     })),
     subtotal: Number(quote.subtotal),
     discountAmount: Number(quote.discount_amount),
