@@ -38,6 +38,7 @@ import { AccountSecurityForm } from "@/components/account/AccountSecurityForm";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { WorkflowIntakePanel } from "@/components/admin/WorkflowIntakePanel";
+import { ExecutiveAnalyticsPanel } from "@/components/admin/ExecutiveAnalyticsPanel";
 
 const CRM_STATUSES = [
   "New Inquiry",
@@ -566,101 +567,13 @@ export default function AdminDashboardPage() {
             />
           )}
 
-          {/* TAB 1: OVERVIEW */}
+          {/* TAB 1: EXECUTIVE ANALYTICS & CUSTOM PDF REPORTS */}
           {tab === "overview" && (
-            <div className="space-y-6">
-              {/* Executive PDF Reports Bar */}
-              <div className="border border-[#DCE3DE] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-heading text-xs font-bold uppercase tracking-wider text-[#0D261C]">
-                    Executive PDF Reports &amp; Analysis
-                  </p>
-                  <p className="text-[11px] text-[#68756D]">
-                    Role view: <strong>{user?.roleName}</strong> • Download branded PDF reports for management review
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {can("customers.manage") && (
-                    <a
-                      href="/api/reports/pdf?type=finance_summary"
-                      className="inline-flex items-center gap-1.5 bg-[#0D261C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#176B3A]"
-                    >
-                      <Printer className="h-3.5 w-3.5" /> Financial PDF
-                    </a>
-                  )}
-                  {can("inquiries.view") && (
-                    <a
-                      href="/api/reports/pdf?type=crm_report"
-                      className="inline-flex items-center gap-1.5 border border-[#0D261C] px-3 py-1.5 text-xs font-semibold text-[#0D261C] hover:bg-[#F5F8F4]"
-                    >
-                      <Printer className="h-3.5 w-3.5" /> CRM Pipeline PDF
-                    </a>
-                  )}
-                  <a
-                    href="/api/reports/pdf?type=operations_report"
-                    className="inline-flex items-center gap-1.5 border border-[#176B3A] px-3 py-1.5 text-xs font-semibold text-[#176B3A] hover:bg-[#F5F8F4]"
-                  >
-                    <Printer className="h-3.5 w-3.5" /> Operations &amp; Lifecycle PDF
-                  </a>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[
-                  { label: "Total Inquiries", val: metrics.totalInquiries ?? 0 },
-                  { label: "New Inquiries", val: metrics.newInquiries ?? 0 },
-                  { label: "Pending Quotations", val: metrics.pendingQuotations ?? 0 },
-                  { label: "Accepted Quotations", val: metrics.acceptedQuotations ?? 0 },
-                  { label: "Scheduled Services", val: metrics.scheduledServices ?? 0 },
-                  { label: "Completed Services", val: metrics.completedServices ?? 0 },
-                  { label: "Conversion Rate", val: `${metrics.conversionRate ?? 0}%` },
-                  { label: "Unread Messages", val: metrics.unreadMessages ?? 0 },
-                ].map((card) => (
-                  <div key={card.label} className="border border-[#DDE5DF] bg-white p-5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#68756D]">{card.label}</p>
-                    <p className="mt-2 font-heading text-3xl font-extrabold text-[#103D2B]">{card.val}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="border border-[#DDE5DF] bg-white p-6">
-                  <h2 className="font-heading text-base font-bold text-[#202B25] mb-4">Most Requested Services (Live DB)</h2>
-                  {((overview?.mostRequestedServices as { service_name: string; count: number }[]) || []).length === 0 ? (
-                    <p className="text-xs text-[#68756D]">No inquiries logged yet. Live counts appear automatically as customers submit requests.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {((overview?.mostRequestedServices as { service_name: string; count: number }[]) || []).map((s) => (
-                        <div key={s.service_name} className="flex items-center justify-between text-sm">
-                          <span className="text-[#202B25]">{s.service_name}</span>
-                          <span className="font-bold text-[#176B3A]">{s.count}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="border border-[#DDE5DF] bg-white p-6">
-                  <h2 className="font-heading text-base font-bold text-[#202B25] mb-4">Recent Inquiries</h2>
-                  {((overview?.recentInquiries as Record<string, string>[]) || []).length === 0 ? (
-                    <p className="text-xs text-[#68756D]">No inquiries yet. Submit one from /quote to see live CRM updates.</p>
-                  ) : (
-                    <div className="divide-y divide-[#EEF3EF]">
-                      {((overview?.recentInquiries as Record<string, string>[]) || []).map((r) => (
-                        <div key={r.id} className="py-2.5 flex items-center justify-between text-xs">
-                          <div>
-                            <span className="font-mono font-bold text-[#176B3A] mr-2">{r.reference_number}</span>
-                            <span className="font-semibold text-[#202B25]">{r.full_name}</span>
-                            <span className="text-[#68756D]"> — {r.service_name}</span>
-                          </div>
-                          <span className="bg-[#F5F8F4] border border-[#DDE5DF] px-2 py-0.5 font-semibold">{r.status}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+            <ExecutiveAnalyticsPanel
+              overview={overview as Record<string, unknown> | null}
+              roleName={user?.roleName || "Administrator"}
+              onRefresh={() => loadTabData("overview")}
+            />
           )}
 
           {/* TAB 1B: FINANCE & CLIENT ACCOUNTS */}
@@ -1195,7 +1108,10 @@ export default function AdminDashboardPage() {
                 messages.map((m) => (
                   <div key={String(m.id)} className="border border-[#DDE5DF] bg-white p-5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#176B3A]">{String(m.inquiry_type)} — {String(m.subject)}</span>
+                      <span className="text-xs font-bold text-[#176B3A]">
+                        {m.inquiry_type ? `${String(m.inquiry_type)} — ` : ""}
+                        {String(m.subject)}
+                      </span>
                       <span className="text-xs bg-[#F5F8F4] border border-[#DDE5DF] px-2 py-0.5">{String(m.status)}</span>
                     </div>
                     <p className="text-xs text-[#68756D]">{String(m.full_name)} ({String(m.phone)} {m.email ? `• ${m.email}` : ""})</p>

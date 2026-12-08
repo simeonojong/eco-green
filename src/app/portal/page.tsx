@@ -443,8 +443,16 @@ export default function CustomerPortalPage() {
                               <strong className="font-mono text-[#176B3A]">{p.receipt_number}</strong> • {p.payment_method} ({p.payment_date})
                               {p.reference_code ? ` • Ref: ${p.reference_code}` : ""}
                             </span>
-                            <span className="font-bold text-[#176B3A]">
-                              {p.currency} {Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                            <span className="flex items-center gap-2">
+                              <span className="font-bold text-[#176B3A]">
+                                {p.currency} {Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                              </span>
+                              <a
+                                href={`/api/reports/pdf?type=receipt&paymentId=${p.id}`}
+                                className="inline-flex items-center gap-1 border border-[#103D2B] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#103D2B] hover:bg-[#103D2B] hover:text-white"
+                              >
+                                <Printer className="h-3 w-3" /> Receipt PDF
+                              </a>
                             </span>
                           </div>
                         ))}

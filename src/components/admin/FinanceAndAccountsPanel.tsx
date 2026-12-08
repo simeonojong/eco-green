@@ -499,11 +499,12 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
                   <th className="p-3">Client &amp; Job</th>
                   <th className="p-3">Method &amp; Date</th>
                   <th className="p-3 text-right">Amount</th>
+                  <th className="p-3 text-right">Receipt</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF3EF]">
                 {data.payments.length === 0 ? (
-                  <tr><td colSpan={4} className="p-8 text-center text-[#68756D]">No payments recorded yet.</td></tr>
+                  <tr><td colSpan={5} className="p-8 text-center text-[#68756D]">No payments recorded yet.</td></tr>
                 ) : (
                   data.payments.map((p) => (
                     <tr key={String(p.id)}>
@@ -518,6 +519,14 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
                       </td>
                       <td className="p-3 text-right font-bold text-[#176B3A]">
                         {String(p.currency)} {Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="p-3 text-right">
+                        <a
+                          href={`/api/reports/pdf?type=receipt&paymentId=${p.id}`}
+                          className="inline-flex items-center gap-1 border border-[#103D2B] px-2.5 py-1 text-[11px] font-semibold text-[#103D2B] hover:bg-[#103D2B] hover:text-white"
+                        >
+                          <Printer className="h-3 w-3" /> PDF
+                        </a>
                       </td>
                     </tr>
                   ))

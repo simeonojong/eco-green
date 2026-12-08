@@ -22,6 +22,7 @@ import {
   Loader2,
   CheckCheck,
   AlertCircle,
+  Printer,
 } from "lucide-react";
 import { StageProgressBar } from "@/components/workflow/StageProgressBar";
 
@@ -1004,6 +1005,13 @@ export function WorkflowIntakePanel({
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5">
+                              <a
+                                href={`/api/reports/pdf?type=receipt&paymentId=${p.id}`}
+                                className={`${btnBase} border border-[#103D2B] bg-white px-2.5 py-1 text-[11px] text-[#103D2B] hover:bg-[#103D2B] hover:text-white`}
+                              >
+                                <Printer className="h-3 w-3" />
+                                Print Receipt PDF
+                              </a>
                               {confirmDeletePayId === p.id ? (
                                 <>
                                   <button

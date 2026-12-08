@@ -6,8 +6,11 @@ let seeded = false;
 function ensureOfficeWorkflowRoles(db: ReturnType<typeof getDb>) {
   // Always ensure Receptionist, CEO, and Technician roles, workflow permissions, and starter accounts exist
   const workflowRoles = [
-    ["receptionist", "Receptionist", "Receives all incoming quotation, assessment, and contact forms; assigns field assessment teams or forwards to Technicians and CEO"],
+    ["receptionist", "Receptionist", "Receives all incoming quotation, assessment, and contact forms; assigns field assessment teams or forwards to Quote Approval"],
     ["ceo", "CEO / Managing Director", "Reviews approved requests and assessment findings, sets official pricing, approves quotations, and oversees finance"],
+    ["finance_officer", "Financial Officer", "Manages client billing, confirms/voids payments, prints official receipts, and generates financial PDF reports"],
+    ["field_supervisor", "Field Supervisor", "Supervises field agents and technicians, schedules jobs, tracks live work progress, and verifies job completion"],
+    ["field_agent", "Field Agent", "Executes on-site assessments and assigned field jobs, logs progress updates, and reports completion from mobile"],
     ["technician", "Technician / Field Team", "Views assigned site assessments and approved jobs, logs assessment findings, and updates field execution status"],
   ];
   const insertRole = db.prepare("INSERT OR IGNORE INTO roles (slug, name, description) VALUES (?, ?, ?)");
@@ -17,6 +20,7 @@ function ensureOfficeWorkflowRoles(db: ReturnType<typeof getDb>) {
     ["workflow.receptionist", "Receptionist Intake & Routing", "Workflow"],
     ["workflow.technician", "Technician Assessments & Field Jobs", "Workflow"],
     ["workflow.ceo", "CEO Pricing & Final Approvals", "Workflow"],
+    ["finance.manage", "Manage Finance, Jobs & Payments", "Finance"],
   ];
   const insertPerm = db.prepare("INSERT OR IGNORE INTO permissions (code, name, module) VALUES (?, ?, ?)");
   for (const p of workflowPerms) insertPerm.run(p[0], p[1], p[2]);
@@ -31,7 +35,7 @@ function ensureOfficeWorkflowRoles(db: ReturnType<typeof getDb>) {
   }
 
   const grants: Record<string, string[]> = {
-    super_admin: ["workflow.receptionist", "workflow.technician", "workflow.ceo"],
+    super_admin: ["workflow.receptionist", "workflow.technician", "workflow.ceo", "finance.manage"],
     receptionist: [
       "dashboard.view",
       "inquiries.view",
@@ -47,6 +51,7 @@ function ensureOfficeWorkflowRoles(db: ReturnType<typeof getDb>) {
       "inquiries.view",
       "inquiries.manage",
       "workflow.ceo",
+      "finance.manage",
       "quotations.view",
       "quotations.manage",
       "customers.manage",
@@ -54,6 +59,33 @@ function ensureOfficeWorkflowRoles(db: ReturnType<typeof getDb>) {
       "messages.manage",
       "careers.manage",
       "audit.view",
+      "notifications.view",
+    ],
+    finance_officer: [
+      "dashboard.view",
+      "finance.manage",
+      "customers.manage",
+      "quotations.view",
+      "quotations.manage",
+      "workflow.ceo",
+      "inquiries.view",
+      "audit.view",
+      "notifications.view",
+    ],
+    field_supervisor: [
+      "dashboard.view",
+      "inquiries.view",
+      "inquiries.manage",
+      "workflow.technician",
+      "appointments.manage",
+      "audit.view",
+      "notifications.view",
+    ],
+    field_agent: [
+      "dashboard.view",
+      "inquiries.view",
+      "workflow.technician",
+      "appointments.manage",
       "notifications.view",
     ],
     technician: [
@@ -79,6 +111,9 @@ function ensureOfficeWorkflowRoles(db: ReturnType<typeof getDb>) {
   const starterStaff = [
     ["receptionist@ecogreenliberia.com", "Reception@2026!", "Ecogreen Receptionist", "+231 888 603603", "receptionist"],
     ["ceo@ecogreenliberia.com", "Ceo@2026!", "Ecogreen CEO", "+231 888 603603", "ceo"],
+    ["finance@ecogreenliberia.com", "Finance@2026!", "Ecogreen Financial Officer", "+231 888 603603", "finance_officer"],
+    ["supervisor@ecogreenliberia.com", "Supervisor@2026!", "Ecogreen Field Supervisor", "+231 776 603603", "field_supervisor"],
+    ["fieldagent@ecogreenliberia.com", "Field@2026!", "Ecogreen Field Agent", "+231 776 603603", "field_agent"],
     ["technician@ecogreenliberia.com", "Tech@2026!", "Ecogreen Field Technician", "+231 776 603603", "technician"],
   ] as const;
 

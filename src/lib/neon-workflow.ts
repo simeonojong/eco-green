@@ -482,7 +482,7 @@ export async function listCloudServiceRequests(filter?: {
       const matchesPortalEmail = (r.portal_email || "").trim().toLowerCase() === target;
       if (!matchesEmail && !matchesPortalEmail) return false;
     }
-    if (filter?.roleSlug === "technician") {
+    if (filter?.roleSlug === "technician" || filter?.roleSlug === "field_agent" || filter?.roleSlug === "field_supervisor") {
       const visibleToTech =
         r.tech_visible ||
         r.routed_to_role === "technician" ||

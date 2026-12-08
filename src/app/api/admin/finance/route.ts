@@ -4,6 +4,12 @@ import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, hasPermission, logAudit } from "@/lib/auth";
 import { recordLifecycleEvent } from "@/lib/lifecycle";
+import {
+  hasCloudDb,
+  listCloudServiceRequests,
+  listCloudPayments,
+  upsertCloudPortalUser,
+} from "@/lib/neon-workflow";
 
 export async function GET() {
   ensureSeeded();
@@ -15,6 +21,171 @@ export async function GET() {
   const db = getDb();
   const today = new Date().toISOString().slice(0, 10);
 
+  // Unified live data from Neon Postgres so Finance & Client Accounts is 100% synced with Operations Pipeline
+  if (hasCloudDb()) {
+    const [cloudRequests, cloudPayments] = await Promise.all([
+      listCloudServiceRequests(),
+      listCloudPayments(),
+    ]);
+
+    const reqById = new Map(cloudRequests.map((r) => [r.id, r]));
+
+    // Build unified Jobs list from all quoted/active cloud requests
+    const jobs = cloudRequests
+      .filter((r) => r.ceo_price !== null || Number(r.amount_paid || 0) > 0)
+      .map((r) => {
+        const contract = Number(r.ceo_price || 0);
+        const paid = Number(r.amount_paid || 0);
+        const balance = Math.max(0, Number((contract - paid).toFixed(2)));
+        const status =
+          r.workflow_stage === "Completed" || r.status === "Completed"
+            ? "Work Done"
+            : r.workflow_stage === "In Field Execution"
+              ? "In Progress"
+              : r.service_frequency?.toLowerCase().includes("monthly") ||
+                  r.service_frequency?.toLowerCase().includes("contract")
+                ? "Retainer Active"
+                : "Work To Be Done";
+
+        return {
+          id: r.id,
+          job_number: r.quotation_number || r.reference_number,
+          customer_id: r.id,
+          customer_name: r.full_name,
+          customer_company: r.company_name,
+          customer_phone: r.phone,
+          title: r.service_name,
+          service_type: r.service_name,
+          job_category:
+            r.service_frequency?.toLowerCase().includes("monthly") ||
+            r.service_frequency?.toLowerCase().includes("contract")
+              ? "Retainer"
+              : "One-Time",
+          status,
+          location: r.property_location,
+          scheduled_date: r.scheduled_work_date || r.assessment_date || r.preferred_date,
+          due_date: null,
+          contract_amount: contract,
+          currency: r.ceo_currency || "USD",
+          amount_paid: paid,
+          balance_due: balance,
+          is_overdue: false,
+          supervisor_notes: r.assessment_findings || r.ceo_notes || "",
+        };
+      });
+
+    // Build unified Payments list
+    const payments = cloudPayments.map((p) => {
+      const req = reqById.get(p.request_id);
+      return {
+        id: p.id,
+        receipt_number: p.receipt_number,
+        customer_id: p.request_id,
+        customer_name: req?.full_name || p.customer_email || "Client",
+        customer_company: req?.company_name || null,
+        job_id: p.request_id,
+        job_number: req?.quotation_number || req?.reference_number || `REQ-${p.request_id}`,
+        job_title: req?.service_name || "EcoGreen Service",
+        amount: Number(p.amount || 0),
+        currency: p.currency || "USD",
+        payment_method: p.payment_method,
+        payment_date: p.payment_date,
+        reference_code: p.reference_code,
+        notes: p.notes,
+      };
+    });
+
+    // Group unified Client Accounts by email/phone
+    const clientMap = new Map<
+      string,
+      {
+        id: number;
+        full_name: string;
+        company_name: string | null;
+        customer_type: string;
+        email: string | null;
+        phone: string;
+        address: string;
+        total_billed: number;
+        total_paid: number;
+        balance_due: number;
+        overdue_amount: number;
+        jobs_todo: number;
+        jobs_done: number;
+        jobs_retainer: number;
+      }
+    >();
+
+    for (const r of cloudRequests) {
+      const key = (r.portal_email || r.email || r.phone || r.full_name).trim().toLowerCase();
+      const existing = clientMap.get(key) || {
+        id: r.id,
+        full_name: r.full_name,
+        company_name: r.company_name,
+        customer_type: r.customer_type,
+        email: r.email || r.portal_email,
+        phone: r.phone,
+        address: r.property_location,
+        total_billed: 0,
+        total_paid: 0,
+        balance_due: 0,
+        overdue_amount: 0,
+        jobs_todo: 0,
+        jobs_done: 0,
+        jobs_retainer: 0,
+      };
+
+      const billed = Number(r.ceo_price || 0);
+      const paid = Number(r.amount_paid || 0);
+      existing.total_billed = Number((existing.total_billed + billed).toFixed(2));
+      existing.total_paid = Number((existing.total_paid + paid).toFixed(2));
+      existing.balance_due = Math.max(0, Number((existing.total_billed - existing.total_paid).toFixed(2)));
+
+      if (r.workflow_stage === "Completed" || r.status === "Completed") {
+        existing.jobs_done += 1;
+      } else if (
+        r.service_frequency?.toLowerCase().includes("monthly") ||
+        r.service_frequency?.toLowerCase().includes("contract")
+      ) {
+        existing.jobs_retainer += 1;
+      } else {
+        existing.jobs_todo += 1;
+      }
+
+      clientMap.set(key, existing);
+    }
+
+    const customers = Array.from(clientMap.values());
+
+    const summary = {
+      totalBilledUsd: Number(
+        jobs
+          .filter((j) => j.currency === "USD")
+          .reduce((s, j) => s + Number(j.contract_amount || 0), 0)
+          .toFixed(2)
+      ),
+      totalCollectedUsd: Number(
+        payments
+          .filter((p) => p.currency === "USD")
+          .reduce((s, p) => s + Number(p.amount || 0), 0)
+          .toFixed(2)
+      ),
+      totalBalanceUsd: Number(
+        jobs
+          .filter((j) => j.currency === "USD")
+          .reduce((s, j) => s + Number(j.balance_due || 0), 0)
+          .toFixed(2)
+      ),
+      totalOverdueUsd: 0,
+      activeRetainers: jobs.filter((j) => j.status === "Retainer Active" || j.job_category === "Retainer").length,
+      workToBeDone: jobs.filter((j) => j.status === "Work To Be Done" || j.status === "In Progress").length,
+      workDone: jobs.filter((j) => j.status === "Work Done").length,
+    };
+
+    return NextResponse.json({ summary, customers, jobs, payments, cloudConnected: true });
+  }
+
+  // Local SQLite fallback when DATABASE_URL is absent
   const rawCustomers = db.prepare("SELECT * FROM customers ORDER BY created_at DESC").all() as Record<string, unknown>[];
   const rawJobs = db
     .prepare(
@@ -34,7 +205,6 @@ export async function GET() {
     )
     .all() as Record<string, unknown>[];
 
-  // Sum paid per job
   const paidByJob = new Map<number, number>();
   const paidByCustomer = new Map<number, number>();
   for (const p of payments) {
@@ -130,7 +300,7 @@ export async function GET() {
     workDone: jobs.filter((j) => j.status === "Work Done").length,
   };
 
-  return NextResponse.json({ summary, customers, jobs, payments });
+  return NextResponse.json({ summary, customers, jobs, payments, cloudConnected: false });
 }
 
 export async function POST(req: NextRequest) {
@@ -147,16 +317,29 @@ export async function POST(req: NextRequest) {
   if (body.action === "create_customer") {
     let userId: number | null = null;
     if (body.createPortalAccount && body.email && body.portalPassword) {
-      const existing = db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)").get(body.email);
-      if (existing) {
-        return NextResponse.json({ error: "A user with that email already exists." }, { status: 409 });
-      }
-      const customerRole = db.prepare("SELECT id FROM roles WHERE slug = 'customer'").get() as { id: number };
       const hash = bcrypt.hashSync(body.portalPassword, 10);
-      const uRes = db
-        .prepare("INSERT INTO users (email, password_hash, full_name, phone, role_id) VALUES (?, ?, ?, ?, ?)")
-        .run(body.email, hash, body.fullName, body.phone || null, customerRole.id);
-      userId = Number(uRes.lastInsertRowid);
+      if (hasCloudDb()) {
+        await upsertCloudPortalUser({
+          email: body.email,
+          passwordHash: hash,
+          fullName: body.fullName,
+          companyName: body.companyName || null,
+          phone: body.phone || null,
+          whatsapp: body.whatsapp || null,
+          address: body.address || null,
+          resetPassword: true,
+        });
+      }
+      const existing = db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)").get(body.email) as { id: number } | undefined;
+      if (!existing) {
+        const customerRole = db.prepare("SELECT id FROM roles WHERE slug = 'customer'").get() as { id: number };
+        const uRes = db
+          .prepare("INSERT INTO users (email, password_hash, full_name, phone, role_id) VALUES (?, ?, ?, ?, ?)")
+          .run(body.email, hash, body.fullName, body.phone || null, customerRole.id);
+        userId = Number(uRes.lastInsertRowid);
+      } else {
+        userId = existing.id;
+      }
     }
 
     const res = db
