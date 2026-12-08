@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { DollarSign, Briefcase, Users, AlertTriangle, Plus, Printer } from "lucide-react";
+import { DollarSign, Briefcase, Users, AlertTriangle, Plus, Printer, Search, X } from "lucide-react";
 
 interface FinanceData {
   summary: {
@@ -24,6 +24,7 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
   const [data, setData] = useState<FinanceData | null>(null);
   const [subTab, setSubTab] = useState<"accounts" | "jobs" | "payments">("accounts");
   const [jobFilter, setJobFilter] = useState("All");
+  const [financeSearch, setFinanceSearch] = useState("");
 
   const [custForm, setCustForm] = useState({
     fullName: "",
@@ -241,6 +242,30 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
         </a>
       </div>
 
+      {/* Search Bar across Clients, Jobs & Payments */}
+      <div className="bg-white border border-[#DCE3DE] p-3 flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="h-4 w-4 text-[#68756D] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={financeSearch}
+            onChange={(e) => setFinanceSearch(e.target.value)}
+            placeholder="Search client accounts, jobs, receipt #, phone, email, or payment method..."
+            className="w-full border border-[#CBD6CE] bg-[#F7F9F7] focus:bg-white pl-9 pr-9 py-2 text-xs text-[#0D261C] focus:border-[#176B3A] focus:outline-none"
+          />
+          {financeSearch && (
+            <button
+              type="button"
+              onClick={() => setFinanceSearch("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#68756D] hover:text-[#0D261C] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* SUBTAB 1: CLIENT ACCOUNTS */}
       {subTab === "accounts" && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -299,7 +324,15 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
                 {data.customers.length === 0 ? (
                   <tr><td colSpan={7} className="p-8 text-center text-[#68756D]">No client accounts yet. Add your first client on the left.</td></tr>
                 ) : (
-                  data.customers.map((c) => (
+                  data.customers
+                    .filter((c) => {
+                      const q = financeSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return `${c.full_name || ""} ${c.company_name || ""} ${c.email || ""} ${c.phone || ""} ${c.address || ""}`
+                        .toLowerCase()
+                        .includes(q);
+                    })
+                    .map((c) => (
                     <tr key={String(c.id)}>
                       <td className="p-3">
                         <p className="font-bold text-[#0D261C]">{String(c.company_name || c.full_name)}</p>
@@ -410,7 +443,15 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
                   {filteredJobs.length === 0 ? (
                     <tr><td colSpan={4} className="p-8 text-center text-[#68756D]">No jobs match this filter.</td></tr>
                   ) : (
-                    filteredJobs.map((j) => (
+                    filteredJobs
+                      .filter((j) => {
+                        const q = financeSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return `${j.job_number || ""} ${j.title || ""} ${j.customer_name || ""} ${j.customer_company || ""} ${j.location || ""} ${j.status || ""}`
+                          .toLowerCase()
+                          .includes(q);
+                      })
+                      .map((j) => (
                       <tr key={String(j.id)}>
                         <td className="p-3">
                           <p className="font-mono font-bold text-[#176B3A]">{String(j.job_number)} — {String(j.title)}</p>
@@ -506,7 +547,15 @@ export function FinanceAndAccountsPanel({ onToast }: { onToast: (msg: string) =>
                 {data.payments.length === 0 ? (
                   <tr><td colSpan={5} className="p-8 text-center text-[#68756D]">No payments recorded yet.</td></tr>
                 ) : (
-                  data.payments.map((p) => (
+                  data.payments
+                    .filter((p) => {
+                      const q = financeSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return `${p.receipt_number || ""} ${p.customer_name || ""} ${p.customer_company || ""} ${p.job_number || ""} ${p.job_title || ""} ${p.payment_method || ""} ${p.reference_code || ""}`
+                        .toLowerCase()
+                        .includes(q);
+                    })
+                    .map((p) => (
                     <tr key={String(p.id)}>
                       <td className="p-3 font-mono font-bold text-[#176B3A]">{String(p.receipt_number)}</td>
                       <td className="p-3">

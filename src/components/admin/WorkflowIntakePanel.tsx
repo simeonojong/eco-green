@@ -23,6 +23,8 @@ import {
   CheckCheck,
   AlertCircle,
   Printer,
+  Search,
+  X,
 } from "lucide-react";
 import { StageProgressBar } from "@/components/workflow/StageProgressBar";
 
@@ -161,6 +163,8 @@ export function WorkflowIntakePanel({
   const [busyAction, setBusyAction] = useState<{ id: number; action: string } | null>(null);
   const [confirmDeletePayId, setConfirmDeletePayId] = useState<number | null>(null);
   const [extraPaymentOpen, setExtraPaymentOpen] = useState<Record<number, boolean>>({});
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchAllPhases, setSearchAllPhases] = useState(false);
 
   // Per-card inline inputs
   const [drafts, setDrafts] = useState<
@@ -328,7 +332,30 @@ export function WorkflowIntakePanel({
     completed: requests.filter((r) => r.workflow_stage === "Completed"),
   };
 
-  const filteredRequests = buckets[phase];
+  const phaseList = searchAllPhases && searchQuery.trim() ? requests : buckets[phase];
+  const filteredRequests = phaseList.filter((r) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    const hay = [
+      r.reference_number,
+      r.quotation_number,
+      r.full_name,
+      r.company_name,
+      r.phone,
+      r.whatsapp,
+      r.email,
+      r.portal_email,
+      r.service_name,
+      r.property_location,
+      r.assigned_team,
+      r.workflow_stage,
+      r.payment_status,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  });
 
   const phaseTabs: { id: PhaseTab; step: string; label: string; count: number; icon: React.ComponentType<{ className?: string }>; badgeColor: string; visible: boolean }[] = [
     { id: "intake", step: "1", label: "New Requests", count: buckets.intake.length, icon: ClipboardList, badgeColor: "bg-amber-600", visible: canIntake },
@@ -398,6 +425,44 @@ export function WorkflowIntakePanel({
               </button>
             );
           })}
+      </div>
+
+      {/* Instant Search Bar */}
+      <div className="bg-white border border-[#DDE5DF] p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div className="relative flex-1">
+          <Search className="h-4 w-4 text-[#68756D] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by client name, company, phone, email, reference #, quote #, service, location, or team..."
+            className="w-full border border-[#CBD6CE] bg-[#F7F9F7] focus:bg-white pl-9 pr-9 py-2 text-xs text-[#103D2B] focus:border-[#176B3A] focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#68756D] hover:text-[#103D2B] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#202B25] cursor-pointer shrink-0 px-2">
+          <input
+            type="checkbox"
+            checked={searchAllPhases}
+            onChange={(e) => setSearchAllPhases(e.target.checked)}
+            className="accent-[#176B3A] h-3.5 w-3.5"
+          />
+          <span>Search all 6 phases</span>
+        </label>
+        {searchQuery.trim() && (
+          <span className="text-[11px] font-semibold text-[#176B3A] shrink-0">
+            {filteredRequests.length} match{filteredRequests.length === 1 ? "" : "es"}
+          </span>
+        )}
       </div>
 
       {/* Phase Cards */}

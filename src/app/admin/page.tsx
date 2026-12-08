@@ -95,6 +95,7 @@ export default function AdminDashboardPage() {
   const [inquiries, setInquiries] = useState<Record<string, unknown>[]>([]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [searchQ, setSearchQ] = useState("");
+  const [tabSearch, setTabSearch] = useState("");
   const [quotations, setQuotations] = useState<Record<string, unknown>[]>([]);
   const [appointments, setAppointments] = useState<Record<string, unknown>[]>([]);
   const [services, setServices] = useState<Record<string, unknown>[]>([]);
@@ -396,6 +397,7 @@ export default function AdminDashboardPage() {
 
   function selectTab(nextTab: TabId) {
     setTab(nextTab);
+    setTabSearch("");
     setMobileNavOpen(false);
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -821,11 +823,36 @@ export default function AdminDashboardPage() {
               </form>
 
               <div className="xl:col-span-6 space-y-3">
-                <h2 className="font-heading text-base font-bold text-[#202B25]">Issued Quotations ({quotations.length})</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-heading text-base font-bold text-[#202B25]">Issued Quotations ({quotations.length})</h2>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="h-3.5 w-3.5 text-[#68756D] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={tabSearch}
+                      onChange={(e) => setTabSearch(e.target.value)}
+                      placeholder="Search quote #, client, status..."
+                      className="w-full border border-[#CBD6CE] bg-white pl-8 pr-7 py-1.5 text-xs focus:border-[#176B3A] focus:outline-none"
+                    />
+                    {tabSearch && (
+                      <button type="button" onClick={() => setTabSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#68756D] cursor-pointer">
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
                 {quotations.length === 0 ? (
                   <div className="border border-[#DDE5DF] bg-white p-8 text-xs text-[#68756D]">No quotations generated yet.</div>
                 ) : (
-                  quotations.map((q) => (
+                  quotations
+                    .filter((q) => {
+                      const s = tabSearch.trim().toLowerCase();
+                      if (!s) return true;
+                      return `${q.quotation_number || ""} ${q.customer_name || ""} ${q.customer_company || ""} ${q.customer_email || ""} ${q.service_description || ""} ${q.status || ""}`
+                        .toLowerCase()
+                        .includes(s);
+                    })
+                    .map((q) => (
                     <div key={String(q.id)} className="border border-[#DDE5DF] bg-white p-4 flex items-center justify-between gap-3">
                       <div>
                         <p className="font-mono text-xs font-bold text-[#176B3A]">{String(q.quotation_number)} (Rev {String(q.revision_number)})</p>
@@ -903,7 +930,30 @@ export default function AdminDashboardPage() {
           {/* TAB 5: SERVICES CMS */}
           {tab === "services" && (
             <div className="space-y-3">
-              {services.map((s) => (
+              <div className="bg-white border border-[#DDE5DF] p-3">
+                <div className="relative">
+                  <Search className="h-4 w-4 text-[#68756D] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={tabSearch}
+                    onChange={(e) => setTabSearch(e.target.value)}
+                    placeholder="Search services by name, pillar, or description..."
+                    className="w-full border border-[#CBD6CE] bg-[#F7F9F7] focus:bg-white pl-9 pr-9 py-2 text-xs focus:border-[#176B3A] focus:outline-none"
+                  />
+                  {tabSearch && (
+                    <button type="button" onClick={() => setTabSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#68756D] cursor-pointer">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              {services
+                .filter((s) => {
+                  const q = tabSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return `${s.name || ""} ${s.pillar || ""} ${s.short_description || ""}`.toLowerCase().includes(q);
+                })
+                .map((s) => (
                 <div key={String(s.id)} className="border border-[#DDE5DF] bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <p className="text-[11px] font-bold uppercase text-[#65A844]">{String(s.pillar)}</p>
@@ -1102,10 +1152,35 @@ export default function AdminDashboardPage() {
           {/* TAB 9: CONTACT MESSAGES */}
           {tab === "messages" && (
             <div className="space-y-3">
+              <div className="bg-white border border-[#DDE5DF] p-3">
+                <div className="relative">
+                  <Search className="h-4 w-4 text-[#68756D] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={tabSearch}
+                    onChange={(e) => setTabSearch(e.target.value)}
+                    placeholder="Search messages by sender name, phone, email, subject, or message..."
+                    className="w-full border border-[#CBD6CE] bg-[#F7F9F7] focus:bg-white pl-9 pr-9 py-2 text-xs focus:border-[#176B3A] focus:outline-none"
+                  />
+                  {tabSearch && (
+                    <button type="button" onClick={() => setTabSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#68756D] cursor-pointer">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
               {messages.length === 0 ? (
                 <div className="border border-[#DDE5DF] bg-white p-8 text-xs text-[#68756D]">No contact messages received yet.</div>
               ) : (
-                messages.map((m) => (
+                messages
+                  .filter((m) => {
+                    const s = tabSearch.trim().toLowerCase();
+                    if (!s) return true;
+                    return `${m.full_name || ""} ${m.phone || ""} ${m.email || ""} ${m.subject || ""} ${m.message || ""} ${m.status || ""}`
+                      .toLowerCase()
+                      .includes(s);
+                  })
+                  .map((m) => (
                   <div key={String(m.id)} className="border border-[#DDE5DF] bg-white p-5 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#176B3A]">
