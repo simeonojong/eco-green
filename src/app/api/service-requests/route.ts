@@ -14,6 +14,8 @@ import {
   hasCloudDb,
   createCloudServiceRequest,
   listCloudServiceRequests,
+  getCloudCommsSettings,
+  upsertCloudNewsletterSubscriber,
 } from "@/lib/neon-workflow";
 
 const requestSchema = z.object({
@@ -336,6 +338,18 @@ export async function POST(req: NextRequest) {
           `
         ),
       });
+    }
+
+    // Auto-enroll client in EcoGreen Newsletter when enabled in Communications Settings
+    if (d.email && hasCloudDb()) {
+      const comms = await getCloudCommsSettings().catch(() => null);
+      if (comms?.newsletter_auto_subscribe_clients !== false) {
+        await upsertCloudNewsletterSubscriber({
+          email: d.email,
+          fullName: d.fullName,
+          source: d.isCorporateContract ? "Corporate Proposal Request" : "Quote Request",
+        }).catch(() => {});
+      }
     }
 
     logAudit({

@@ -39,6 +39,7 @@ import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { WorkflowIntakePanel } from "@/components/admin/WorkflowIntakePanel";
 import { ExecutiveAnalyticsPanel } from "@/components/admin/ExecutiveAnalyticsPanel";
+import { CommunicationsNewsletterPanel } from "@/components/admin/CommunicationsNewsletterPanel";
 
 const CRM_STATUSES = [
   "New Inquiry",
@@ -68,6 +69,7 @@ type TabId =
   | "articles"
   | "careers"
   | "messages"
+  | "communications"
   | "media"
   | "users"
   | "settings"
@@ -354,6 +356,7 @@ export default function AdminDashboardPage() {
     { id: "appointments", label: "Appointments", section: "operations", icon: Calendar, perm: "appointments.manage" },
     { id: "chat", label: "Client Support Chat", section: "operations", icon: MessageCircle, perm: "dashboard.view" },
     { id: "messages", label: "Contact Messages", section: "operations", icon: MessageSquare, perm: "messages.manage" },
+    { id: "communications", label: "Email, SMS, WhatsApp & Newsletter", section: "operations", icon: Bell, perm: "settings.manage" },
     { id: "users", label: "Users, Roles & Permissions", section: "operations", icon: Shield, perm: "users.manage" },
     { id: "audit", label: "Audit & Notifications", section: "operations", icon: Bell, perm: "audit.view" },
 
@@ -580,6 +583,9 @@ export default function AdminDashboardPage() {
 
           {/* TAB 1B: FINANCE & CLIENT ACCOUNTS */}
           {tab === "finance" && <FinanceAndAccountsPanel onToast={showToast} />}
+
+          {/* TAB 1D: EMAIL, SMS, WHATSAPP & NEWSLETTER */}
+          {tab === "communications" && <CommunicationsNewsletterPanel onToast={showToast} />}
 
           {/* TAB 1C: CLIENT SUPPORT CHAT */}
           {tab === "chat" && <ChatPanel mode="staff" />}

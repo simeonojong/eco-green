@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 export interface QuotationPdfData {
@@ -57,14 +59,29 @@ export async function generateQuotationPdf(data: QuotationPdfData): Promise<Uint
   const softBg = rgb(0.961, 0.973, 0.957); // #F5F8F4
   const lineColor = rgb(0.86, 0.9, 0.87);
 
-  // Header band
+  // Header band with EcoGreen Logo
   page.drawRectangle({ x: 0, y: height - 110, width, height: 110, color: deepGreen });
-  page.drawText("ECO-GREEN", { x: 45, y: height - 50, size: 22, font: fontBold, color: rgb(1, 1, 1) });
-  page.drawText(data.company.legalName, { x: 45, y: height - 68, size: 9.5, font: fontRegular, color: rgb(0.82, 0.92, 0.85) });
-  page.drawText(data.company.address, { x: 45, y: height - 83, size: 8.5, font: fontRegular, color: rgb(0.75, 0.86, 0.79) });
+
+  let textOffsetX = 45;
+  try {
+    const logoPath = path.resolve(process.cwd(), "public", "images", "ecogreen", "logo-mark.png");
+    if (fs.existsSync(logoPath)) {
+      const logoBytes = fs.readFileSync(logoPath);
+      const logoImg = await doc.embedPng(logoBytes);
+      page.drawRectangle({ x: 40, y: height - 92, width: 56, height: 56, color: rgb(1, 1, 1) });
+      page.drawImage(logoImg, { x: 44, y: height - 88, width: 48, height: 48 });
+      textOffsetX = 108;
+    }
+  } catch {
+    // Fallback to text-only header if logo unavailable
+  }
+
+  page.drawText("ECO-GREEN", { x: textOffsetX, y: height - 50, size: 22, font: fontBold, color: rgb(1, 1, 1) });
+  page.drawText(data.company.legalName, { x: textOffsetX, y: height - 68, size: 9, font: fontRegular, color: rgb(0.82, 0.92, 0.85) });
+  page.drawText(data.company.address, { x: textOffsetX, y: height - 82, size: 8, font: fontRegular, color: rgb(0.75, 0.86, 0.79) });
   const contactLine = [data.company.phonePrimary, data.company.phoneSecondary, data.company.emailGeneral].filter(Boolean).join("  |  ");
   if (contactLine) {
-    page.drawText(contactLine, { x: 45, y: height - 96, size: 8.5, font: fontRegular, color: rgb(0.75, 0.86, 0.79) });
+    page.drawText(contactLine, { x: textOffsetX, y: height - 95, size: 8, font: fontRegular, color: rgb(0.75, 0.86, 0.79) });
   }
 
   // Right header badge

@@ -147,6 +147,49 @@ export interface CloudQuotation {
   items?: CloudQuotationItem[];
 }
 
+export interface CloudCommsSettings {
+  email_enabled: boolean;
+  email_provider: string;
+  resend_api_key: string;
+  email_from: string;
+  company_notification_email: string;
+  sms_enabled: boolean;
+  sms_provider: string;
+  sms_account_sid: string;
+  sms_auth_token: string;
+  sms_from_number: string;
+  sms_webhook_url: string;
+  whatsapp_enabled: boolean;
+  whatsapp_business_number: string;
+  whatsapp_phone_number_id: string;
+  whatsapp_api_token: string;
+  whatsapp_auto_send: boolean;
+  newsletter_auto_subscribe_clients: boolean;
+  newsletter_auto_welcome_enabled: boolean;
+  newsletter_welcome_subject: string;
+  newsletter_welcome_body: string;
+  newsletter_cadence: string;
+}
+
+export interface CloudNewsletterSubscriber {
+  id: number;
+  email: string;
+  full_name: string | null;
+  source: string;
+  is_subscribed: boolean;
+  created_at: string;
+}
+
+export interface CloudNewsletterCampaign {
+  id: number;
+  subject: string;
+  body: string;
+  recipients_count: number;
+  sent_by: string;
+  status: string;
+  created_at: string;
+}
+
 let schemaReady = false;
 
 export function hasCloudDb(): boolean {
@@ -323,6 +366,61 @@ export async function ensureCloudSchema() {
       portal_email TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS cloud_comms_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      email_provider TEXT NOT NULL DEFAULT 'resend',
+      resend_api_key TEXT DEFAULT '',
+      email_from TEXT DEFAULT 'ECO-GREEN Liberia <onboarding@resend.dev>',
+      company_notification_email TEXT DEFAULT 'ecogreenlr@gmail.com',
+      sms_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      sms_provider TEXT NOT NULL DEFAULT 'twilio',
+      sms_account_sid TEXT DEFAULT '',
+      sms_auth_token TEXT DEFAULT '',
+      sms_from_number TEXT DEFAULT '',
+      sms_webhook_url TEXT DEFAULT '',
+      whatsapp_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      whatsapp_business_number TEXT DEFAULT '+231 888 603603',
+      whatsapp_phone_number_id TEXT DEFAULT '',
+      whatsapp_api_token TEXT DEFAULT '',
+      whatsapp_auto_send BOOLEAN NOT NULL DEFAULT FALSE,
+      newsletter_auto_subscribe_clients BOOLEAN NOT NULL DEFAULT TRUE,
+      newsletter_auto_welcome_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      newsletter_welcome_subject TEXT DEFAULT 'Welcome to the EcoGreen Liberia Sustainability Newsletter',
+      newsletter_welcome_body TEXT DEFAULT 'Thank you for connecting with ECO-GREEN Environmental & Waste Solutions Inc. You will receive helpful environmental compliance tips, waste collection schedules, and EcoGreen Monrovia updates.',
+      newsletter_cadence TEXT NOT NULL DEFAULT 'Monthly',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    INSERT INTO cloud_comms_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS cloud_newsletter_subscribers (
+      id SERIAL PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      full_name TEXT,
+      source TEXT NOT NULL DEFAULT 'Website',
+      is_subscribed BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS cloud_newsletter_campaigns (
+      id SERIAL PRIMARY KEY,
+      subject TEXT NOT NULL,
+      body TEXT NOT NULL,
+      recipients_count INTEGER NOT NULL DEFAULT 0,
+      sent_by TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Sent',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
 
@@ -1150,4 +1248,156 @@ export async function updateCloudQuotationStatus(id: number, status: string): Pr
     RETURNING *
   `) as unknown as CloudQuotation[];
   return rows[0] ? hydrateQuotation(rows[0]) : null;
+}
+
+export async function getCloudCommsSettings(): Promise<CloudCommsSettings | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const rows = (await sql`SELECT * FROM cloud_comms_settings WHERE id = 1 LIMIT 1`) as unknown as CloudCommsSettings[];
+  return rows[0] || null;
+}
+
+export async function saveCloudCommsSettings(input: Partial<CloudCommsSettings>): Promise<CloudCommsSettings | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const cur = await getCloudCommsSettings();
+  const merged = {
+    email_enabled: input.email_enabled ?? cur?.email_enabled ?? true,
+    email_provider: input.email_provider ?? cur?.email_provider ?? "resend",
+    resend_api_key: input.resend_api_key !== undefined ? input.resend_api_key : cur?.resend_api_key ?? "",
+    email_from: input.email_from ?? cur?.email_from ?? "ECO-GREEN Liberia <onboarding@resend.dev>",
+    company_notification_email: input.company_notification_email ?? cur?.company_notification_email ?? "ecogreenlr@gmail.com",
+    sms_enabled: input.sms_enabled ?? cur?.sms_enabled ?? false,
+    sms_provider: input.sms_provider ?? cur?.sms_provider ?? "twilio",
+    sms_account_sid: input.sms_account_sid !== undefined ? input.sms_account_sid : cur?.sms_account_sid ?? "",
+    sms_auth_token: input.sms_auth_token !== undefined ? input.sms_auth_token : cur?.sms_auth_token ?? "",
+    sms_from_number: input.sms_from_number ?? cur?.sms_from_number ?? "",
+    sms_webhook_url: input.sms_webhook_url ?? cur?.sms_webhook_url ?? "",
+    whatsapp_enabled: input.whatsapp_enabled ?? cur?.whatsapp_enabled ?? true,
+    whatsapp_business_number: input.whatsapp_business_number ?? cur?.whatsapp_business_number ?? "+231 888 603603",
+    whatsapp_phone_number_id: input.whatsapp_phone_number_id ?? cur?.whatsapp_phone_number_id ?? "",
+    whatsapp_api_token: input.whatsapp_api_token !== undefined ? input.whatsapp_api_token : cur?.whatsapp_api_token ?? "",
+    whatsapp_auto_send: input.whatsapp_auto_send ?? cur?.whatsapp_auto_send ?? false,
+    newsletter_auto_subscribe_clients: input.newsletter_auto_subscribe_clients ?? cur?.newsletter_auto_subscribe_clients ?? true,
+    newsletter_auto_welcome_enabled: input.newsletter_auto_welcome_enabled ?? cur?.newsletter_auto_welcome_enabled ?? true,
+    newsletter_welcome_subject: input.newsletter_welcome_subject ?? cur?.newsletter_welcome_subject ?? "Welcome to the EcoGreen Liberia Sustainability Newsletter",
+    newsletter_welcome_body: input.newsletter_welcome_body ?? cur?.newsletter_welcome_body ?? "",
+    newsletter_cadence: input.newsletter_cadence ?? cur?.newsletter_cadence ?? "Monthly",
+  };
+
+  const rows = (await sql`
+    UPDATE cloud_comms_settings
+    SET email_enabled = ${merged.email_enabled},
+        email_provider = ${merged.email_provider},
+        resend_api_key = ${merged.resend_api_key},
+        email_from = ${merged.email_from},
+        company_notification_email = ${merged.company_notification_email},
+        sms_enabled = ${merged.sms_enabled},
+        sms_provider = ${merged.sms_provider},
+        sms_account_sid = ${merged.sms_account_sid},
+        sms_auth_token = ${merged.sms_auth_token},
+        sms_from_number = ${merged.sms_from_number},
+        sms_webhook_url = ${merged.sms_webhook_url},
+        whatsapp_enabled = ${merged.whatsapp_enabled},
+        whatsapp_business_number = ${merged.whatsapp_business_number},
+        whatsapp_phone_number_id = ${merged.whatsapp_phone_number_id},
+        whatsapp_api_token = ${merged.whatsapp_api_token},
+        whatsapp_auto_send = ${merged.whatsapp_auto_send},
+        newsletter_auto_subscribe_clients = ${merged.newsletter_auto_subscribe_clients},
+        newsletter_auto_welcome_enabled = ${merged.newsletter_auto_welcome_enabled},
+        newsletter_welcome_subject = ${merged.newsletter_welcome_subject},
+        newsletter_welcome_body = ${merged.newsletter_welcome_body},
+        newsletter_cadence = ${merged.newsletter_cadence},
+        updated_at = NOW()
+    WHERE id = 1
+    RETURNING *
+  `) as unknown as CloudCommsSettings[];
+  return rows[0] || null;
+}
+
+export async function upsertCloudNewsletterSubscriber(input: {
+  email: string;
+  fullName?: string | null;
+  source?: string;
+}): Promise<{ subscriber: CloudNewsletterSubscriber; isNew: boolean } | null> {
+  if (!hasCloudDb()) return null;
+  const email = input.email.trim().toLowerCase();
+  if (!email || !email.includes("@") || email.endsWith("@portal.ecogreenliberia.com")) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const existing = (await sql`
+    SELECT * FROM cloud_newsletter_subscribers WHERE LOWER(email) = LOWER(${email}) LIMIT 1
+  `) as unknown as CloudNewsletterSubscriber[];
+
+  if (existing[0]) {
+    const updated = (await sql`
+      UPDATE cloud_newsletter_subscribers
+      SET full_name = COALESCE(${input.fullName || null}, full_name),
+          is_subscribed = TRUE
+      WHERE id = ${existing[0].id}
+      RETURNING *
+    `) as unknown as CloudNewsletterSubscriber[];
+    return { subscriber: updated[0] || existing[0], isNew: false };
+  }
+
+  const rows = (await sql`
+    INSERT INTO cloud_newsletter_subscribers (email, full_name, source, is_subscribed)
+    VALUES (${email}, ${input.fullName || null}, ${input.source || "Website"}, TRUE)
+    RETURNING *
+  `) as unknown as CloudNewsletterSubscriber[];
+  return rows[0] ? { subscriber: rows[0], isNew: true } : null;
+}
+
+export async function listCloudNewsletterSubscribers(): Promise<CloudNewsletterSubscriber[]> {
+  if (!hasCloudDb()) return [];
+  await ensureCloudSchema();
+  const sql = getSql();
+  return (await sql`
+    SELECT * FROM cloud_newsletter_subscribers ORDER BY created_at DESC LIMIT 500
+  `) as unknown as CloudNewsletterSubscriber[];
+}
+
+export async function unsubscribeCloudNewsletterByEmail(email: string) {
+  if (!hasCloudDb()) return;
+  await ensureCloudSchema();
+  const sql = getSql();
+  await sql`
+    UPDATE cloud_newsletter_subscribers SET is_subscribed = FALSE WHERE LOWER(email) = LOWER(${email.trim()})
+  `;
+}
+
+export async function deleteCloudNewsletterSubscriber(id: number) {
+  if (!hasCloudDb()) return;
+  await ensureCloudSchema();
+  const sql = getSql();
+  await sql`DELETE FROM cloud_newsletter_subscribers WHERE id = ${id}`;
+}
+
+export async function recordCloudNewsletterCampaign(input: {
+  subject: string;
+  body: string;
+  recipientsCount: number;
+  sentBy: string;
+  status: string;
+}): Promise<CloudNewsletterCampaign | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    INSERT INTO cloud_newsletter_campaigns (subject, body, recipients_count, sent_by, status)
+    VALUES (${input.subject}, ${input.body}, ${input.recipientsCount}, ${input.sentBy}, ${input.status})
+    RETURNING *
+  `) as unknown as CloudNewsletterCampaign[];
+  return rows[0] || null;
+}
+
+export async function listCloudNewsletterCampaigns(): Promise<CloudNewsletterCampaign[]> {
+  if (!hasCloudDb()) return [];
+  await ensureCloudSchema();
+  const sql = getSql();
+  return (await sql`
+    SELECT * FROM cloud_newsletter_campaigns ORDER BY created_at DESC LIMIT 50
+  `) as unknown as CloudNewsletterCampaign[];
 }

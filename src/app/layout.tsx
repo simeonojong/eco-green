@@ -8,6 +8,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(baseUrl),
+    icons: {
+      icon: [{ url: "/images/ecogreen/logo-mark.png", type: "image/png" }],
+      shortcut: ["/images/ecogreen/logo-mark.png"],
+      apple: [{ url: "/images/ecogreen/logo-mark.png", type: "image/png" }],
+    },
     title: {
       default: `${settings.company_name} | ${settings.slogan}`,
       template: `%s | ${settings.company_name} Liberia`,
@@ -73,6 +78,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
+        <link rel="icon" href="/images/ecogreen/logo-mark.png" type="image/png" />
+        <link rel="shortcut icon" href="/images/ecogreen/logo-mark.png" type="image/png" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/images/ecogreen/logo-mark.png" />
         <meta name="theme-color" content="#0D261C" />

@@ -1,5 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFImage, StandardFonts, rgb } from "pdf-lib";
 import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, isStaffRole } from "@/lib/auth";
@@ -53,24 +55,40 @@ export async function GET(req: NextRequest) {
   const light = rgb(0.96, 0.97, 0.96);
   const line = rgb(0.85, 0.89, 0.86);
 
+  let logoImg: PDFImage | null = null;
+  try {
+    const logoPath = path.resolve(process.cwd(), "public", "images", "ecogreen", "logo-mark.png");
+    if (fs.existsSync(logoPath)) {
+      logoImg = await doc.embedPng(fs.readFileSync(logoPath));
+    }
+  } catch {
+    logoImg = null;
+  }
+
   let y = height - 115;
 
   function drawHeader(reportTitle: string, subtitle: string) {
     page.drawRectangle({ x: 0, y: height - 95, width, height: 95, color: deep });
-    page.drawText("ECO-GREEN", { x: 40, y: height - 38, size: 19, font: bold, color: rgb(1, 1, 1) });
-    page.drawText(safeAscii(settings.legal_name), { x: 40, y: height - 54, size: 8.5, font, color: rgb(0.82, 0.92, 0.85) });
-    page.drawText(safeAscii(settings.address), { x: 40, y: height - 68, size: 7.5, font, color: rgb(0.75, 0.85, 0.78) });
+    let textX = 40;
+    if (logoImg) {
+      page.drawRectangle({ x: 36, y: height - 80, width: 50, height: 50, color: rgb(1, 1, 1) });
+      page.drawImage(logoImg, { x: 40, y: height - 76, width: 42, height: 42 });
+      textX = 96;
+    }
+    page.drawText("ECO-GREEN", { x: textX, y: height - 38, size: 18, font: bold, color: rgb(1, 1, 1) });
+    page.drawText(safeAscii(settings.legal_name), { x: textX, y: height - 53, size: 8, font, color: rgb(0.82, 0.92, 0.85) });
+    page.drawText(safeAscii(settings.address), { x: textX, y: height - 66, size: 7.2, font, color: rgb(0.75, 0.85, 0.78) });
     page.drawText(
       safeAscii(`${settings.phone_primary || "+231 888 603603"}  |  ${settings.email_general || "ecogreenlr@gmail.com"}`),
-      { x: 40, y: height - 80, size: 7.5, font, color: rgb(0.75, 0.85, 0.78) }
+      { x: textX, y: height - 78, size: 7.2, font, color: rgb(0.75, 0.85, 0.78) }
     );
 
-    page.drawText(safeAscii(reportTitle).slice(0, 34), { x: width - 255, y: height - 40, size: 11, font: bold, color: rgb(0.56, 0.82, 0.42) });
-    page.drawText(safeAscii(subtitle).slice(0, 44), { x: width - 255, y: height - 56, size: 8, font, color: rgb(0.9, 0.95, 0.92) });
-    page.drawText(`Generated: ${today}  |  By: ${safeAscii(user?.fullName || "Staff").slice(0, 22)}`, {
-      x: width - 255,
-      y: height - 70,
-      size: 7.5,
+    page.drawText(safeAscii(reportTitle).slice(0, 32), { x: width - 235, y: height - 40, size: 10.5, font: bold, color: rgb(0.56, 0.82, 0.42) });
+    page.drawText(safeAscii(subtitle).slice(0, 40), { x: width - 235, y: height - 55, size: 7.8, font, color: rgb(0.9, 0.95, 0.92) });
+    page.drawText(`Generated: ${today}  |  By: ${safeAscii(user?.fullName || "Staff").slice(0, 20)}`, {
+      x: width - 235,
+      y: height - 69,
+      size: 7.2,
       font,
       color: rgb(0.75, 0.85, 0.78),
     });

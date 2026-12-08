@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { MapPin, Phone, Mail, Clock, MessageCircle } from "lucide-react";
 import { EcogreenLogo } from "@/components/brand/EcogreenLogo";
+import { NewsletterSignupBar } from "@/components/forms/NewsletterSignupBar";
 import type { CompanySettings, ServiceRecord } from "@/lib/data";
 
 interface SiteFooterProps {
@@ -16,6 +17,7 @@ export function SiteFooter({ settings, services, whatsappUrl }: SiteFooterProps)
   return (
     <footer className="bg-[#0D261C] text-white border-t border-white/10">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <NewsletterSignupBar />
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand Column */}
           <div className="lg:col-span-4 space-y-5">

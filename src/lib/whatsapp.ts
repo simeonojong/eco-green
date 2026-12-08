@@ -1,10 +1,10 @@
 import { getDb } from "./db";
+import { hasCloudDb, getCloudCommsSettings } from "./neon-workflow";
 
 export function normalizeWhatsAppPhone(raw: string | null | undefined): string {
   if (!raw) return "";
   let digits = raw.replace(/[^\d]/g, "");
   if (!digits) return "";
-  // Normalize Liberian local mobile numbers (e.g. 0888603603 or 0776603603 -> 231888603603)
   if (digits.startsWith("0") && (digits.length === 9 || digits.length === 10)) {
     digits = `231${digits.slice(1)}`;
   }
@@ -40,14 +40,20 @@ export async function sendWhatsAppMessage(params: {
     };
   }
 
-  const token = process.env.WHATSAPP_API_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  const cloudSettings = hasCloudDb() ? await getCloudCommsSettings().catch(() => null) : null;
+  const waEnabled = cloudSettings ? cloudSettings.whatsapp_enabled : true;
+  const token = (cloudSettings?.whatsapp_api_token || "").trim() || process.env.WHATSAPP_API_TOKEN || "";
+  const phoneNumberId =
+    (cloudSettings?.whatsapp_phone_number_id || "").trim() || process.env.WHATSAPP_PHONE_NUMBER_ID || "";
 
   let sent = false;
-  let status = "Ready via Direct WhatsApp Link (Configure WHATSAPP_API_TOKEN for auto-send)";
+  let status = "Direct WhatsApp Link Ready (Configure WhatsApp Cloud API in Admin → Communications)";
   let errorMessage: string | null = "WHATSAPP_API_TOKEN not configured; direct wa.me link generated.";
 
-  if (token && phoneNumberId) {
+  if (!waEnabled) {
+    status = "Paused (WhatsApp disabled in Communications Settings)";
+    errorMessage = "WhatsApp channel is turned off.";
+  } else if (token && phoneNumberId) {
     try {
       const res = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
         method: "POST",
