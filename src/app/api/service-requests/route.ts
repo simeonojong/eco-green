@@ -17,22 +17,22 @@ import {
 } from "@/lib/neon-workflow";
 
 const requestSchema = z.object({
-  fullName: z.string().min(2).max(120),
-  companyName: z.string().max(150).optional().default(""),
-  customerType: z.string().min(2).max(60).default("Residential"),
-  phone: z.string().min(6).max(40),
-  email: z.string().email().optional().or(z.literal("")),
-  whatsapp: z.string().max(40).optional().default(""),
-  serviceName: z.string().min(2).max(150),
+  fullName: z.string().trim().min(2, "Please enter your full name.").max(120),
+  companyName: z.string().trim().max(150).optional().default(""),
+  customerType: z.string().trim().min(2).max(60).default("Residential"),
+  phone: z.string().trim().min(6, "Please enter a valid phone number.").max(40),
+  email: z.string().trim().email("Please enter a valid email address.").optional().or(z.literal("")),
+  whatsapp: z.string().trim().max(40).optional().default(""),
+  serviceName: z.string().trim().min(2, "Please select a service.").max(150),
   serviceId: z.coerce.number().optional(),
-  propertyType: z.string().min(2).max(100),
-  propertyLocation: z.string().min(2).max(200),
-  estimatedSize: z.string().max(100).optional().default(""),
-  preferredDate: z.string().max(40).optional().default(""),
-  serviceFrequency: z.string().min(2).max(80).default("One-time service"),
-  additionalRequirements: z.string().max(2500).optional().default(""),
-  preferredContactMethod: z.string().min(2).max(40).default("Phone"),
-  sourceForm: z.string().max(80).optional().default(""),
+  propertyType: z.string().trim().min(2).max(100),
+  propertyLocation: z.string().trim().min(2, "Please enter your property location.").max(200),
+  estimatedSize: z.string().trim().max(100).optional().default(""),
+  preferredDate: z.string().trim().max(40).optional().default(""),
+  serviceFrequency: z.string().trim().min(2).max(80).default("One-time service"),
+  additionalRequirements: z.string().trim().max(2500).optional().default(""),
+  preferredContactMethod: z.string().trim().min(2).max(40).default("WhatsApp"),
+  sourceForm: z.string().trim().max(80).optional().default(""),
   isCorporateContract: z
     .union([z.boolean(), z.string()])
     .optional()
@@ -135,8 +135,12 @@ export async function POST(req: NextRequest) {
 
     const parsed = requestSchema.safeParse(payload);
     if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
       return NextResponse.json(
-        { error: "Please complete all required fields accurately.", details: parsed.error.flatten() },
+        {
+          error: firstIssue?.message || "Please complete all required fields accurately.",
+          details: parsed.error.flatten(),
+        },
         { status: 400 }
       );
     }

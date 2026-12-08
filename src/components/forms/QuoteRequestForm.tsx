@@ -32,7 +32,7 @@ export function QuoteRequestForm({
   const [serviceFrequency, setServiceFrequency] = useState(
     isCorporate ? "Long-term contract" : "One-time service"
   );
-  const [preferredContactMethod, setPreferredContactMethod] = useState("Phone");
+  const [preferredContactMethod, setPreferredContactMethod] = useState("WhatsApp");
   const [additionalRequirements, setAdditionalRequirements] = useState("");
   const [files, setFiles] = useState<FileList | null>(null);
   const [honeypot, setHoneypot] = useState("");
@@ -94,19 +94,30 @@ export function QuoteRequestForm({
           Reference Number: {result.referenceNumber}
         </div>
         <p className="text-sm leading-relaxed text-[#202B25]">{result.message}</p>
-        <p className="text-xs text-[#68756D]">
-          Save your reference number for follow-up with our Monrovia operations team.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            setResult(null);
-            setAdditionalRequirements("");
-          }}
-          className="inline-flex items-center gap-2 border border-[#176B3A] px-4 py-2 text-xs font-semibold text-[#176B3A] hover:bg-[#176B3A] hover:text-white"
-        >
-          Submit Another Request
-        </button>
+        <div className="border border-[#DDE5DF] bg-white p-4 text-xs text-[#202B25] space-y-1.5">
+          <p className="font-bold text-[#103D2B]">What happens next:</p>
+          <p>1. Your request is now live in the EcoGreen Operations &amp; Approval Desk.</p>
+          <p>2. Once a team officer approves your quotation, it will be sent to your Email and/or WhatsApp together with your auto-generated Client Portal login details.</p>
+          <p>3. You can then sign in to accept the quote, confirm payment, and track your work stage by stage until completion.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setResult(null);
+              setAdditionalRequirements("");
+            }}
+            className="inline-flex items-center gap-2 border border-[#176B3A] px-4 py-2 text-xs font-semibold text-[#176B3A] hover:bg-[#176B3A] hover:text-white"
+          >
+            Submit Another Request
+          </button>
+          <a
+            href="/login"
+            className="inline-flex items-center gap-2 bg-[#103D2B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#176B3A]"
+          >
+            Go to Client Portal Sign In
+          </a>
+        </div>
       </div>
     );
   }
@@ -198,7 +209,7 @@ export function QuoteRequestForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label className={labelClass}>Email Address</label>
+          <label className={labelClass}>Email Address (for Quote &amp; Portal Login)</label>
           <input
             type="email"
             value={email}

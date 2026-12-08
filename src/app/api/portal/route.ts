@@ -3,6 +3,15 @@ import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { getSessionUser, logAudit } from "@/lib/auth";
 import { recordLifecycleEvent } from "@/lib/lifecycle";
+import { dispatchNotification } from "@/lib/notifications";
+import {
+  hasCloudDb,
+  listCloudServiceRequests,
+  listCloudPayments,
+  listCloudWorkflowHistoryForRequests,
+  updateCloudWorkflowRequest,
+  getCloudServiceRequestById,
+} from "@/lib/neon-workflow";
 
 export async function GET() {
   ensureSeeded();
@@ -23,7 +32,7 @@ export async function GET() {
 
   const custId = Number(customer.id);
   const properties = db.prepare("SELECT * FROM customer_properties WHERE customer_id = ? ORDER BY created_at DESC").all(custId);
-  const requests = db
+  const localRequests = db
     .prepare("SELECT * FROM service_requests WHERE customer_id = ? OR LOWER(email) = LOWER(?) ORDER BY created_at DESC")
     .all(custId, user.email);
   const rawQuotations = db
@@ -47,7 +56,7 @@ export async function GET() {
   const rawJobs = db
     .prepare("SELECT * FROM client_jobs WHERE customer_id = ? ORDER BY created_at DESC")
     .all(custId) as Record<string, unknown>[];
-  const payments = db
+  const localPayments = db
     .prepare(
       `SELECT p.*, j.job_number, j.title as job_title
        FROM financial_payments p
@@ -58,7 +67,7 @@ export async function GET() {
     .all(custId) as Record<string, unknown>[];
 
   const paidByJob = new Map<number, number>();
-  for (const p of payments) {
+  for (const p of localPayments) {
     if (p.job_id) {
       const jid = Number(p.job_id);
       paidByJob.set(jid, (paidByJob.get(jid) || 0) + Number(p.amount || 0));
@@ -74,10 +83,30 @@ export async function GET() {
     return { ...j, amount_paid: paid, balance_due: balance, is_overdue: isOverdue };
   });
 
-  const totalBilled = Number(
-    jobs.filter((j) => j.status !== "Cancelled").reduce((s, j) => s + Number(j.contract_amount || 0), 0).toFixed(2)
-  );
-  const totalPaid = Number(payments.reduce((s, p) => s + Number(p.amount || 0), 0).toFixed(2));
+  // Load persistent Neon Postgres requests, payments, and stage-by-stage history
+  const cloudRequests = hasCloudDb()
+    ? await listCloudServiceRequests({ roleSlug: "customer", email: user.email })
+    : [];
+  const cloudPayments = hasCloudDb()
+    ? await listCloudPayments({ email: user.email })
+    : [];
+  const cloudHistory = hasCloudDb()
+    ? await listCloudWorkflowHistoryForRequests(cloudRequests.map((r) => r.id))
+    : [];
+
+  // Combine financial totals across SQLite jobs + Neon Postgres approved quotes & payments
+  const localBilled = jobs
+    .filter((j) => j.status !== "Cancelled")
+    .reduce((s, j) => s + Number(j.contract_amount || 0), 0);
+  const cloudBilled = cloudRequests
+    .filter((r) => r.ceo_price !== null && r.client_decision !== "Declined")
+    .reduce((s, r) => s + Number(r.ceo_price || 0), 0);
+
+  const localPaid = localPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+  const cloudPaid = cloudPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+
+  const totalBilled = Number((localBilled + cloudBilled).toFixed(2));
+  const totalPaid = Number((localPaid + cloudPaid).toFixed(2));
   const totalBalance = Math.max(0, Number((totalBilled - totalPaid).toFixed(2)));
   const overdueAmount = Number(
     jobs.filter((j) => j.is_overdue).reduce((s, j) => s + Number(j.balance_due || 0), 0).toFixed(2)
@@ -97,12 +126,15 @@ export async function GET() {
     },
     customer,
     properties,
-    requests,
+    requests: cloudRequests.length > 0 ? cloudRequests : localRequests,
+    cloudRequests,
+    cloudPayments,
+    cloudHistory,
     quotations,
     appointments,
     feedback,
     jobs,
-    payments,
+    payments: localPayments,
     lifecycleEvents,
     financialSummary: { totalBilled, totalPaid, totalBalance, overdueAmount },
   });
@@ -117,6 +149,48 @@ export async function POST(req: NextRequest) {
   const db = getDb();
   const customer = db.prepare("SELECT id FROM customers WHERE user_id = ?").get(user.id) as { id: number } | undefined;
   if (!customer) return NextResponse.json({ error: "Customer profile not found" }, { status: 404 });
+
+  if (body.action === "accept_cloud_quote" || body.action === "decline_cloud_quote") {
+    const reqId = Number(body.requestId);
+    if (!reqId || !hasCloudDb()) {
+      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    const existing = await getCloudServiceRequestById(reqId);
+    if (!existing) {
+      return NextResponse.json({ error: "Quotation request not found." }, { status: 404 });
+    }
+    const userEmail = user.email.trim().toLowerCase();
+    const owns =
+      (existing.email || "").trim().toLowerCase() === userEmail ||
+      (existing.portal_email || "").trim().toLowerCase() === userEmail;
+    if (!owns) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const updated = await updateCloudWorkflowRequest({
+      id: reqId,
+      actorName: user.fullName,
+      actorRole: "Customer",
+      action: body.action === "accept_cloud_quote" ? "client_accept_quote" : "client_decline_quote",
+      receptionistNotes: body.note || undefined,
+    });
+
+    dispatchNotification({
+      title: `Quotation ${existing.quotation_number || existing.reference_number} ${body.action === "accept_cloud_quote" ? "Accepted" : "Declined"}`,
+      message: `${user.fullName} ${body.action === "accept_cloud_quote" ? "accepted" : "declined"} the quotation for ${existing.service_name}.`,
+      link: "/admin",
+      dedupKey: `client-decision-${reqId}-${Date.now()}`,
+    });
+
+    logAudit({
+      user,
+      action: body.action === "accept_cloud_quote" ? "PORTAL_ACCEPT_QUOTE" : "PORTAL_DECLINE_QUOTE",
+      entityType: "service_request",
+      entityId: reqId,
+    });
+
+    return NextResponse.json({ ok: true, request: updated });
+  }
 
   if (body.action === "add_property") {
     db.prepare(

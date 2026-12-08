@@ -31,8 +31,47 @@ export interface CloudServiceRequest {
   ceo_currency: string;
   ceo_notes: string | null;
   quotation_number: string | null;
+  portal_email: string | null;
+  portal_user_created: boolean;
+  client_decision: string | null;
+  payment_status: string;
+  amount_paid: number;
+  work_progress: number;
+  scheduled_work_date: string | null;
+  last_followup_at: string | null;
+  delivery_summary: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface CloudPortalUser {
+  id: number;
+  email: string;
+  password_hash: string;
+  full_name: string;
+  company_name: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  role_slug: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CloudPayment {
+  id: number;
+  receipt_number: string;
+  request_id: number;
+  customer_email: string | null;
+  amount: number;
+  currency: string;
+  payment_method: string;
+  payment_date: string;
+  reference_code: string | null;
+  notes: string | null;
+  recorded_by: string;
+  created_at: string;
 }
 
 export interface CloudContactMessage {
@@ -118,8 +157,62 @@ export async function ensureCloudSchema() {
       ceo_currency TEXT NOT NULL DEFAULT 'USD',
       ceo_notes TEXT,
       quotation_number TEXT,
+      portal_email TEXT,
+      portal_user_created BOOLEAN NOT NULL DEFAULT FALSE,
+      client_decision TEXT DEFAULT 'Pending',
+      payment_status TEXT NOT NULL DEFAULT 'Unpaid',
+      amount_paid NUMERIC(12,2) NOT NULL DEFAULT 0,
+      work_progress INTEGER NOT NULL DEFAULT 0,
+      scheduled_work_date TEXT,
+      last_followup_at TIMESTAMPTZ,
+      delivery_summary TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  // Safe idempotent migrations for existing tables
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS portal_email TEXT`;
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS portal_user_created BOOLEAN NOT NULL DEFAULT FALSE`;
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS client_decision TEXT DEFAULT 'Pending'`;
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'Unpaid'`;
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS amount_paid NUMERIC(12,2) NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS work_progress INTEGER NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS scheduled_work_date TEXT`;
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS last_followup_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE cloud_service_requests ADD COLUMN IF NOT EXISTS delivery_summary TEXT`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS cloud_portal_users (
+      id SERIAL PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      full_name TEXT NOT NULL,
+      company_name TEXT,
+      phone TEXT,
+      whatsapp TEXT,
+      address TEXT,
+      role_slug TEXT NOT NULL DEFAULT 'customer',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS cloud_payments (
+      id SERIAL PRIMARY KEY,
+      receipt_number TEXT NOT NULL UNIQUE,
+      request_id INTEGER NOT NULL REFERENCES cloud_service_requests(id) ON DELETE CASCADE,
+      customer_email TEXT,
+      amount NUMERIC(12,2) NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      payment_method TEXT NOT NULL DEFAULT 'Bank Transfer',
+      payment_date TEXT NOT NULL,
+      reference_code TEXT,
+      notes TEXT,
+      recorded_by TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
 
@@ -165,6 +258,67 @@ export async function ensureCloudSchema() {
   `;
 
   schemaReady = true;
+}
+
+export async function findCloudPortalUserByEmail(email: string): Promise<CloudPortalUser | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT * FROM cloud_portal_users
+    WHERE LOWER(email) = LOWER(${email.trim()})
+    LIMIT 1
+  `) as unknown as CloudPortalUser[];
+  return rows[0] || null;
+}
+
+export async function upsertCloudPortalUser(input: {
+  email: string;
+  passwordHash: string;
+  fullName: string;
+  companyName?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  address?: string | null;
+  resetPassword?: boolean;
+}): Promise<{ user: CloudPortalUser; created: boolean } | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  const existing = await findCloudPortalUserByEmail(normalizedEmail);
+  if (existing) {
+    if (input.resetPassword) {
+      const updated = (await sql`
+        UPDATE cloud_portal_users
+        SET password_hash = ${input.passwordHash},
+            full_name = COALESCE(${input.fullName || null}, full_name),
+            company_name = COALESCE(${input.companyName || null}, company_name),
+            phone = COALESCE(${input.phone || null}, phone),
+            whatsapp = COALESCE(${input.whatsapp || null}, whatsapp),
+            address = COALESCE(${input.address || null}, address),
+            updated_at = NOW()
+        WHERE id = ${existing.id}
+        RETURNING *
+      `) as unknown as CloudPortalUser[];
+      return { user: updated[0] || existing, created: false };
+    }
+    return { user: existing, created: false };
+  }
+
+  const rows = (await sql`
+    INSERT INTO cloud_portal_users (
+      email, password_hash, full_name, company_name, phone, whatsapp, address, role_slug, is_active
+    ) VALUES (
+      ${normalizedEmail}, ${input.passwordHash}, ${input.fullName},
+      ${input.companyName || null}, ${input.phone || null},
+      ${input.whatsapp || null}, ${input.address || null}, 'customer', TRUE
+    )
+    RETURNING *
+  `) as unknown as CloudPortalUser[];
+
+  return rows[0] ? { user: rows[0], created: true } : null;
 }
 
 export async function createCloudServiceRequest(input: {
@@ -219,11 +373,21 @@ export async function createCloudServiceRequest(input: {
         ${input.fullName},
         'Customer',
         ${`Submitted ${input.sourceForm}`},
-        ${`${input.serviceName} at ${input.propertyLocation} — automatically routed to Receptionist`}
+        ${`${input.serviceName} at ${input.propertyLocation} — automatically routed to Receptionist & Approval Desk`}
       )
     `;
   }
   return created;
+}
+
+export async function getCloudServiceRequestById(id: number): Promise<CloudServiceRequest | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT * FROM cloud_service_requests WHERE id = ${id} LIMIT 1
+  `) as unknown as CloudServiceRequest[];
+  return rows[0] || null;
 }
 
 export async function listCloudServiceRequests(filter?: {
@@ -244,7 +408,10 @@ export async function listCloudServiceRequests(filter?: {
 
   return all.filter((r) => {
     if (filter?.roleSlug === "customer" && filter.email) {
-      if ((r.email || "").toLowerCase() !== filter.email.toLowerCase()) return false;
+      const target = filter.email.trim().toLowerCase();
+      const matchesEmail = (r.email || "").trim().toLowerCase() === target;
+      const matchesPortalEmail = (r.portal_email || "").trim().toLowerCase() === target;
+      if (!matchesEmail && !matchesPortalEmail) return false;
     }
     if (filter?.roleSlug === "technician") {
       const visibleToTech =
@@ -252,6 +419,10 @@ export async function listCloudServiceRequests(filter?: {
         r.routed_to_role === "technician" ||
         r.workflow_stage === "Assessment Assigned" ||
         r.workflow_stage === "Approved for Technicians & CEO Pricing" ||
+        r.workflow_stage === "Priced & Quotation Sent" ||
+        r.workflow_stage === "Quote Accepted" ||
+        r.workflow_stage === "Payment Confirmed" ||
+        r.workflow_stage === "Work Scheduled" ||
         r.workflow_stage === "In Field Execution" ||
         r.workflow_stage === "Completed";
       if (!visibleToTech) return false;
@@ -280,15 +451,26 @@ export async function updateCloudWorkflowRequest(params: {
     | "technician_start_job"
     | "technician_complete_job"
     | "ceo_set_price"
+    | "client_accept_quote"
+    | "client_decline_quote"
+    | "schedule_work"
+    | "update_work_progress"
+    | "send_followup"
     | "update_status";
   assignedTeam?: string;
   assessmentDate?: string;
+  scheduledWorkDate?: string;
   receptionistNotes?: string;
   assessmentFindings?: string;
   ceoPrice?: number;
   ceoCurrency?: string;
   ceoNotes?: string;
   quotationNumber?: string;
+  portalEmail?: string;
+  portalUserCreated?: boolean;
+  deliverySummary?: string;
+  workProgress?: number;
+  followupMessage?: string;
   status?: string;
 }): Promise<CloudServiceRequest | null> {
   if (!hasCloudDb()) return null;
@@ -355,8 +537,8 @@ export async function updateCloudWorkflowRequest(params: {
       WHERE id = ${params.id}
       RETURNING *
     `;
-    historyAction = "Site Assessment Completed → Sent to CEO";
-    historyNote = params.assessmentFindings || "Field team completed on-site assessment and forwarded findings for CEO pricing.";
+    historyAction = "Site Assessment Completed → Sent for Quote Approval";
+    historyNote = params.assessmentFindings || "Field team completed on-site assessment and forwarded findings for pricing.";
   } else if (params.action === "ceo_set_price") {
     rows = await sql`
       UPDATE cloud_service_requests
@@ -368,37 +550,111 @@ export async function updateCloudWorkflowRequest(params: {
           ceo_currency = ${params.ceoCurrency || "USD"},
           ceo_notes = COALESCE(${params.ceoNotes || null}, ceo_notes),
           quotation_number = COALESCE(${params.quotationNumber || null}, quotation_number),
+          portal_email = COALESCE(${params.portalEmail || null}, portal_email),
+          portal_user_created = COALESCE(${params.portalUserCreated ?? null}, portal_user_created),
+          client_decision = 'Pending',
+          delivery_summary = COALESCE(${params.deliverySummary || null}, delivery_summary),
           updated_at = NOW()
       WHERE id = ${params.id}
       RETURNING *
     `;
-    historyAction = `CEO Approved Price (${params.ceoCurrency || "USD"} ${params.ceoPrice ?? 0})`;
-    historyNote = `${params.quotationNumber ? `Quotation ${params.quotationNumber}. ` : ""}${params.ceoNotes || ""}`.trim();
+    historyAction = `Quote Approved & Sent (${params.ceoCurrency || "USD"} ${params.ceoPrice ?? 0})`;
+    historyNote = `${params.quotationNumber ? `Quotation ${params.quotationNumber}. ` : ""}${params.deliverySummary ? `${params.deliverySummary}. ` : ""}${params.ceoNotes || ""}`.trim();
+  } else if (params.action === "client_accept_quote") {
+    rows = await sql`
+      UPDATE cloud_service_requests
+      SET workflow_stage = 'Quote Accepted',
+          status = 'Accepted',
+          client_decision = 'Accepted',
+          tech_visible = TRUE,
+          updated_at = NOW()
+      WHERE id = ${params.id}
+      RETURNING *
+    `;
+    historyAction = "Client Accepted Official Quotation";
+    historyNote = "Client accepted the quotation in the Client Portal — ready for payment & scheduling.";
+  } else if (params.action === "client_decline_quote") {
+    rows = await sql`
+      UPDATE cloud_service_requests
+      SET workflow_stage = 'Quote Declined',
+          status = 'Rejected',
+          client_decision = 'Declined',
+          updated_at = NOW()
+      WHERE id = ${params.id}
+      RETURNING *
+    `;
+    historyAction = "Client Declined Quotation";
+    historyNote = params.receptionistNotes || "Client declined the quotation in the Client Portal.";
+  } else if (params.action === "schedule_work") {
+    rows = await sql`
+      UPDATE cloud_service_requests
+      SET workflow_stage = 'Work Scheduled',
+          routed_to_role = 'technician',
+          status = 'Service Scheduled',
+          tech_visible = TRUE,
+          assigned_team = COALESCE(${params.assignedTeam || null}, assigned_team),
+          scheduled_work_date = COALESCE(${params.scheduledWorkDate || null}, scheduled_work_date),
+          work_progress = GREATEST(work_progress, 15),
+          updated_at = NOW()
+      WHERE id = ${params.id}
+      RETURNING *
+    `;
+    historyAction = "Work Scheduled for Field Execution";
+    historyNote = `Team: ${params.assignedTeam || "Assigned Crew"}${params.scheduledWorkDate ? ` • Scheduled Date: ${params.scheduledWorkDate}` : ""}. ${params.receptionistNotes || ""}`.trim();
   } else if (params.action === "technician_start_job") {
     rows = await sql`
       UPDATE cloud_service_requests
       SET workflow_stage = 'In Field Execution',
           routed_to_role = 'technician',
-          status = 'Service Scheduled',
+          status = 'In Progress',
+          tech_visible = TRUE,
+          work_progress = GREATEST(work_progress, 40),
+          assessment_findings = COALESCE(${params.assessmentFindings || null}, assessment_findings),
           updated_at = NOW()
       WHERE id = ${params.id}
       RETURNING *
     `;
     historyAction = "Field Execution Started";
-    historyNote = params.assessmentFindings || "Technician/field team began service delivery.";
+    historyNote = params.assessmentFindings || "Technician/field team began service delivery on site.";
+  } else if (params.action === "update_work_progress") {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(params.workProgress ?? 50))));
+    const isComplete = clamped >= 100;
+    rows = await sql`
+      UPDATE cloud_service_requests
+      SET work_progress = ${clamped},
+          workflow_stage = ${isComplete ? "Completed" : "In Field Execution"},
+          status = ${isComplete ? "Completed" : "In Progress"},
+          assessment_findings = COALESCE(${params.assessmentFindings || null}, assessment_findings),
+          updated_at = NOW()
+      WHERE id = ${params.id}
+      RETURNING *
+    `;
+    historyAction = `Work Progress Updated (${clamped}%)`;
+    historyNote = params.assessmentFindings || `Field work reached ${clamped}% completion.`;
   } else if (params.action === "technician_complete_job") {
     rows = await sql`
       UPDATE cloud_service_requests
       SET workflow_stage = 'Completed',
           routed_to_role = 'completed',
           status = 'Completed',
+          work_progress = 100,
           assessment_findings = COALESCE(${params.assessmentFindings || null}, assessment_findings),
           updated_at = NOW()
       WHERE id = ${params.id}
       RETURNING *
     `;
-    historyAction = "Job Marked Completed";
+    historyAction = "Work Completed & Verified";
     historyNote = params.assessmentFindings || "Service completed by EcoGreen field team.";
+  } else if (params.action === "send_followup") {
+    rows = await sql`
+      UPDATE cloud_service_requests
+      SET last_followup_at = NOW(),
+          updated_at = NOW()
+      WHERE id = ${params.id}
+      RETURNING *
+    `;
+    historyAction = "Stage Follow-Up Sent to Client";
+    historyNote = params.followupMessage || "Follow-up update dispatched to client.";
   } else if (params.action === "update_status" && params.status) {
     rows = await sql`
       UPDATE cloud_service_requests
@@ -421,6 +677,113 @@ export async function updateCloudWorkflowRequest(params: {
   return updated || null;
 }
 
+export async function recordCloudPayment(params: {
+  requestId: number;
+  amount: number;
+  currency: string;
+  paymentMethod: string;
+  paymentDate: string;
+  referenceCode?: string;
+  notes?: string;
+  actorName: string;
+  actorRole: string;
+}): Promise<{ payment: CloudPayment; request: CloudServiceRequest } | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+
+  const existingReq = await getCloudServiceRequestById(params.requestId);
+  if (!existingReq) return null;
+
+  const year = new Date().getFullYear();
+  const countRows = (await sql`SELECT COUNT(*)::int as c FROM cloud_payments`) as unknown as { c: number }[];
+  const seq = String((countRows[0]?.c || 0) + 1).padStart(4, "0");
+  const receiptNumber = `PAY-${year}-${seq}-${Date.now().toString().slice(-3)}`;
+
+  const payRows = (await sql`
+    INSERT INTO cloud_payments (
+      receipt_number, request_id, customer_email, amount, currency,
+      payment_method, payment_date, reference_code, notes, recorded_by
+    ) VALUES (
+      ${receiptNumber}, ${params.requestId}, ${existingReq.portal_email || existingReq.email || null},
+      ${params.amount}, ${params.currency}, ${params.paymentMethod},
+      ${params.paymentDate}, ${params.referenceCode || null}, ${params.notes || null}, ${params.actorName}
+    )
+    RETURNING *
+  `) as unknown as CloudPayment[];
+
+  const sumRows = (await sql`
+    SELECT COALESCE(SUM(amount), 0)::numeric as total FROM cloud_payments WHERE request_id = ${params.requestId}
+  `) as unknown as { total: string | number }[];
+  const totalPaid = Number(sumRows[0]?.total || 0);
+  const quotedPrice = Number(existingReq.ceo_price || 0);
+  const paymentStatus =
+    quotedPrice > 0 && totalPaid >= quotedPrice
+      ? "Paid"
+      : totalPaid > 0
+        ? "Partial"
+        : "Unpaid";
+
+  const advanceToPaymentStage =
+    existingReq.workflow_stage === "Priced & Quotation Sent" ||
+    existingReq.workflow_stage === "Quote Accepted" ||
+    existingReq.workflow_stage === "Pending CEO Pricing" ||
+    existingReq.workflow_stage === "Pending Receptionist Review";
+
+  const nextStage = advanceToPaymentStage ? "Payment Confirmed" : existingReq.workflow_stage;
+  const nextStatus = advanceToPaymentStage ? "Payment Confirmed" : existingReq.status;
+
+  const reqRows = (await sql`
+    UPDATE cloud_service_requests
+    SET amount_paid = ${totalPaid},
+        payment_status = ${paymentStatus},
+        workflow_stage = ${nextStage},
+        status = ${nextStatus},
+        tech_visible = TRUE,
+        updated_at = NOW()
+    WHERE id = ${params.requestId}
+    RETURNING *
+  `) as unknown as CloudServiceRequest[];
+
+  const updatedReq = reqRows[0];
+  await sql`
+    INSERT INTO cloud_workflow_history (request_id, actor_name, actor_role, action, note)
+    VALUES (
+      ${params.requestId},
+      ${params.actorName},
+      ${params.actorRole},
+      ${`Payment Recorded (${receiptNumber}) — ${params.currency} ${params.amount.toFixed(2)}`},
+      ${`Method: ${params.paymentMethod}${params.referenceCode ? ` • Ref: ${params.referenceCode}` : ""} • Status: ${paymentStatus}. ${params.notes || ""}`.trim()}
+    )
+  `;
+
+  return payRows[0] && updatedReq ? { payment: payRows[0], request: updatedReq } : null;
+}
+
+export async function listCloudPayments(filter?: { requestId?: number; email?: string }): Promise<CloudPayment[]> {
+  if (!hasCloudDb()) return [];
+  await ensureCloudSchema();
+  const sql = getSql();
+  if (filter?.requestId) {
+    return (await sql`
+      SELECT * FROM cloud_payments WHERE request_id = ${filter.requestId} ORDER BY created_at DESC
+    `) as unknown as CloudPayment[];
+  }
+  if (filter?.email) {
+    return (await sql`
+      SELECT p.* FROM cloud_payments p
+      JOIN cloud_service_requests r ON r.id = p.request_id
+      WHERE LOWER(COALESCE(p.customer_email, '')) = LOWER(${filter.email.trim()})
+         OR LOWER(COALESCE(r.email, '')) = LOWER(${filter.email.trim()})
+         OR LOWER(COALESCE(r.portal_email, '')) = LOWER(${filter.email.trim()})
+      ORDER BY p.created_at DESC
+    `) as unknown as CloudPayment[];
+  }
+  return (await sql`
+    SELECT * FROM cloud_payments ORDER BY created_at DESC LIMIT 200
+  `) as unknown as CloudPayment[];
+}
+
 export async function listCloudWorkflowHistory(requestId?: number): Promise<CloudWorkflowEvent[]> {
   if (!hasCloudDb()) return [];
   await ensureCloudSchema();
@@ -435,8 +798,21 @@ export async function listCloudWorkflowHistory(requestId?: number): Promise<Clou
   return (await sql`
     SELECT * FROM cloud_workflow_history
     ORDER BY created_at DESC
-    LIMIT 100
+    LIMIT 150
   `) as unknown as CloudWorkflowEvent[];
+}
+
+export async function listCloudWorkflowHistoryForRequests(requestIds: number[]): Promise<CloudWorkflowEvent[]> {
+  if (!hasCloudDb() || requestIds.length === 0) return [];
+  await ensureCloudSchema();
+  const sql = getSql();
+  const all = (await sql`
+    SELECT * FROM cloud_workflow_history
+    ORDER BY created_at DESC
+    LIMIT 200
+  `) as unknown as CloudWorkflowEvent[];
+  const idSet = new Set(requestIds);
+  return all.filter((e) => idSet.has(e.request_id));
 }
 
 export async function createCloudContactMessage(input: {

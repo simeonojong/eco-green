@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { getDb } from "./db";
 import { ensureSeeded } from "./seed";
+import { hasCloudDb, findCloudPortalUserByEmail } from "./neon-workflow";
 
 const COOKIE_NAME = "ecogreen_session";
 
@@ -63,7 +64,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     if (!userId) return null;
 
     const db = getDb();
-    const user = db
+    let user = db
       .prepare(
         `SELECT u.id, u.email, u.full_name, u.phone, u.avatar_url, u.is_active, r.slug as role_slug, r.name as role_name, r.id as role_id
          FROM users u
@@ -83,6 +84,40 @@ export async function getSessionUser(): Promise<SessionUser | null> {
           role_id: number;
         }
       | undefined;
+
+    // On Vercel serverless cold starts, /tmp SQLite resets — transparently re-hydrate cloud portal users from Neon Postgres
+    const tokenEmail = typeof payload.email === "string" ? payload.email : "";
+    if ((!user || (tokenEmail && user.email.toLowerCase() !== tokenEmail.toLowerCase())) && tokenEmail && hasCloudDb()) {
+      const cloudUser = await findCloudPortalUserByEmail(tokenEmail);
+      if (cloudUser && cloudUser.is_active) {
+        const custRole = db.prepare("SELECT id, slug, name FROM roles WHERE slug = 'customer'").get() as
+          | { id: number; slug: string; name: string }
+          | undefined;
+        if (custRole) {
+          const byEmail = db
+            .prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)")
+            .get(cloudUser.email) as { id: number } | undefined;
+          let syncedId = byEmail?.id;
+          if (!syncedId) {
+            const ins = db
+              .prepare("INSERT INTO users (email, password_hash, full_name, phone, role_id) VALUES (?, ?, ?, ?, ?)")
+              .run(cloudUser.email, cloudUser.password_hash, cloudUser.full_name, cloudUser.phone || null, custRole.id);
+            syncedId = Number(ins.lastInsertRowid);
+          }
+          user = {
+            id: syncedId,
+            email: cloudUser.email,
+            full_name: cloudUser.full_name,
+            phone: cloudUser.phone,
+            avatar_url: "",
+            is_active: 1,
+            role_slug: custRole.slug,
+            role_name: custRole.name,
+            role_id: custRole.id,
+          };
+        }
+      }
+    }
 
     if (!user || !user.is_active) return null;
 
