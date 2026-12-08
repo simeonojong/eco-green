@@ -336,32 +336,58 @@ export default function AdminDashboardPage() {
     return (user.permissions || []).includes(perm);
   };
 
+  type NavSection = "operations" | "website" | "account";
   const allNavItems: {
     id: TabId;
     label: string;
+    section: NavSection;
     icon: React.ComponentType<{ className?: string }>;
     perm?: string;
   }[] = [
-    { id: "intake", label: "Intake & Approvals", icon: ClipboardCheck, perm: "dashboard.view" },
-    { id: "overview", label: "Overview & Reports", icon: LayoutDashboard, perm: "dashboard.view" },
-    { id: "finance", label: "Finance & Client Accounts", icon: DollarSign, perm: "customers.manage" },
-    { id: "chat", label: "Client Support Chat", icon: MessageCircle, perm: "dashboard.view" },
-    { id: "inquiries", label: "CRM & Inquiries", icon: Inbox, perm: "inquiries.view" },
-    { id: "quotations", label: "Quotations & PDF", icon: FileText, perm: "quotations.view" },
-    { id: "appointments", label: "Appointments", icon: Calendar, perm: "appointments.manage" },
-    { id: "services", label: "Services CMS", icon: Briefcase, perm: "content.manage" },
-    { id: "projects", label: "Projects & Testimonials", icon: FolderKanban, perm: "content.manage" },
-    { id: "articles", label: "News & Insights", icon: Newspaper, perm: "articles.manage" },
-    { id: "careers", label: "Careers & Hiring", icon: Users, perm: "careers.manage" },
-    { id: "messages", label: "Contact Messages", icon: MessageSquare, perm: "messages.manage" },
-    { id: "media", label: "Media Library", icon: ImageIcon, perm: "content.manage" },
-    { id: "users", label: "Users, Roles & Permissions", icon: Shield, perm: "users.manage" },
-    { id: "settings", label: "Company Settings", icon: Settings, perm: "settings.manage" },
-    { id: "audit", label: "Audit & Notifications", icon: Bell, perm: "audit.view" },
-    { id: "account", label: "My Profile & Security", icon: KeyRound },
+    // 1. COMPANY MANAGEMENT & OPERATIONS (Direct company workflow & client management)
+    { id: "intake", label: "Operations Pipeline", section: "operations", icon: ClipboardCheck, perm: "dashboard.view" },
+    { id: "overview", label: "Overview & Reports", section: "operations", icon: LayoutDashboard, perm: "dashboard.view" },
+    { id: "finance", label: "Finance & Client Accounts", section: "operations", icon: DollarSign, perm: "customers.manage" },
+    { id: "quotations", label: "Quotations & PDF", section: "operations", icon: FileText, perm: "quotations.view" },
+    { id: "appointments", label: "Appointments", section: "operations", icon: Calendar, perm: "appointments.manage" },
+    { id: "chat", label: "Client Support Chat", section: "operations", icon: MessageCircle, perm: "dashboard.view" },
+    { id: "messages", label: "Contact Messages", section: "operations", icon: MessageSquare, perm: "messages.manage" },
+    { id: "users", label: "Users, Roles & Permissions", section: "operations", icon: Shield, perm: "users.manage" },
+    { id: "audit", label: "Audit & Notifications", section: "operations", icon: Bell, perm: "audit.view" },
+
+    // 2. WEBSITE CONTENT & STRUCTURE (Edits public website pages & settings)
+    { id: "services", label: "Services Catalog", section: "website", icon: Briefcase, perm: "content.manage" },
+    { id: "projects", label: "Projects & Testimonials", section: "website", icon: FolderKanban, perm: "content.manage" },
+    { id: "articles", label: "News & Insights", section: "website", icon: Newspaper, perm: "articles.manage" },
+    { id: "careers", label: "Careers & Job Listings", section: "website", icon: Users, perm: "careers.manage" },
+    { id: "media", label: "Media Library", section: "website", icon: ImageIcon, perm: "content.manage" },
+    { id: "settings", label: "Website & Company Settings", section: "website", icon: Settings, perm: "settings.manage" },
+
+    // 3. PERSONAL ACCOUNT
+    { id: "account", label: "My Profile & Security", section: "account", icon: KeyRound },
   ];
 
   const navItems = allNavItems.filter((item) => can(item.perm));
+  const navGroups: { key: string; title: string; subtitle: string; items: typeof navItems }[] = [
+    {
+      key: "operations",
+      title: "Company Management",
+      subtitle: "Clients, Quotes, Payments & Field Work",
+      items: navItems.filter((i) => i.section === "operations"),
+    },
+    {
+      key: "website",
+      title: "Website Structure & CMS",
+      subtitle: "Public Pages, Media & Site Settings",
+      items: navItems.filter((i) => i.section === "website"),
+    },
+    {
+      key: "account",
+      title: "Account",
+      subtitle: "",
+      items: navItems.filter((i) => i.section === "account"),
+    },
+  ].filter((g) => g.items.length > 0);
 
   const metrics = (overview?.metrics || {}) as Record<string, number>;
 
@@ -452,23 +478,37 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => selectTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-medium text-left transition-colors ${
-                  active ? "bg-[#176B3A] text-white" : "text-white/75 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+        <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
+          {navGroups.map((group, gIdx) => (
+            <div key={group.key} className={gIdx > 0 ? "pt-3 border-t border-white/15" : ""}>
+              <div className="px-3 pb-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8FD16A]">
+                  {group.title}
+                </p>
+                {group.subtitle && (
+                  <p className="text-[10px] text-white/45 leading-tight mt-0.5">{group.subtitle}</p>
+                )}
+              </div>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => selectTab(item.id)}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-medium text-left cursor-pointer active:scale-[0.98] transition-all ${
+                        active ? "bg-[#176B3A] text-white shadow-xs" : "text-white/75 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         <div className="p-4 border-t border-white/10 text-xs space-y-2.5">

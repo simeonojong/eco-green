@@ -829,6 +829,71 @@ export async function recordCloudPayment(params: {
   return payRows[0] && updatedReq ? { payment: payRows[0], request: updatedReq } : null;
 }
 
+export async function deleteCloudPayment(params: {
+  paymentId: number;
+  actorName: string;
+  actorRole: string;
+}): Promise<{ deletedPayment: CloudPayment; request: CloudServiceRequest } | null> {
+  if (!hasCloudDb()) return null;
+  await ensureCloudSchema();
+  const sql = getSql();
+
+  const existingPayRows = (await sql`
+    SELECT * FROM cloud_payments WHERE id = ${params.paymentId} LIMIT 1
+  `) as unknown as CloudPayment[];
+  const targetPayment = existingPayRows[0];
+  if (!targetPayment) return null;
+
+  await sql`DELETE FROM cloud_payments WHERE id = ${params.paymentId}`;
+
+  const existingReq = await getCloudServiceRequestById(targetPayment.request_id);
+  if (!existingReq) return null;
+
+  const sumRows = (await sql`
+    SELECT COALESCE(SUM(amount), 0)::numeric as total FROM cloud_payments WHERE request_id = ${targetPayment.request_id}
+  `) as unknown as { total: string | number }[];
+  const totalPaid = Number(sumRows[0]?.total || 0);
+  const quotedPrice = Number(existingReq.ceo_price || 0);
+  const paymentStatus =
+    quotedPrice > 0 && totalPaid >= quotedPrice
+      ? "Paid"
+      : totalPaid > 0
+        ? "Partial"
+        : "Unpaid";
+
+  let nextStage = existingReq.workflow_stage;
+  let nextStatus = existingReq.status;
+  if (totalPaid === 0 && existingReq.workflow_stage === "Payment Confirmed") {
+    nextStage = existingReq.client_decision === "Accepted" ? "Quote Accepted" : "Priced & Quotation Sent";
+    nextStatus = existingReq.client_decision === "Accepted" ? "Accepted" : "Quotation Sent";
+  }
+
+  const reqRows = (await sql`
+    UPDATE cloud_service_requests
+    SET amount_paid = ${totalPaid},
+        payment_status = ${paymentStatus},
+        workflow_stage = ${nextStage},
+        status = ${nextStatus},
+        updated_at = NOW()
+    WHERE id = ${targetPayment.request_id}
+    RETURNING *
+  `) as unknown as CloudServiceRequest[];
+
+  const updatedReq = reqRows[0];
+  await sql`
+    INSERT INTO cloud_workflow_history (request_id, actor_name, actor_role, action, note)
+    VALUES (
+      ${targetPayment.request_id},
+      ${params.actorName},
+      ${params.actorRole},
+      ${`Payment Deleted (${targetPayment.receipt_number}) — ${targetPayment.currency} ${Number(targetPayment.amount).toFixed(2)}`},
+      ${`Recalculated Total Paid: ${existingReq.ceo_currency} ${totalPaid.toFixed(2)} • Status: ${paymentStatus}`}
+    )
+  `;
+
+  return updatedReq ? { deletedPayment: targetPayment, request: updatedReq } : null;
+}
+
 export async function listCloudPayments(filter?: { requestId?: number; email?: string }): Promise<CloudPayment[]> {
   if (!hasCloudDb()) return [];
   await ensureCloudSchema();

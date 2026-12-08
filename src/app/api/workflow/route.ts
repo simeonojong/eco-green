@@ -9,6 +9,7 @@ import {
   listCloudServiceRequests,
   updateCloudWorkflowRequest,
   recordCloudPayment,
+  deleteCloudPayment,
   listCloudPayments,
   listCloudWorkflowHistory,
   listCloudContactMessages,
@@ -30,6 +31,7 @@ const workflowActionSchema = z.object({
     "technician_complete_job",
     "ceo_set_price",
     "record_payment",
+    "delete_payment",
     "schedule_work",
     "update_work_progress",
     "send_followup",
@@ -52,6 +54,7 @@ const workflowActionSchema = z.object({
   paymentDate: z.string().max(40).optional(),
   paymentReference: z.string().max(120).optional(),
   paymentNotes: z.string().max(1000).optional(),
+  paymentId: z.coerce.number().int().positive().optional(),
   workProgress: z.coerce.number().min(0).max(100).optional(),
   followupMessage: z.string().max(2000).optional(),
   status: z.string().max(80).optional(),
@@ -205,7 +208,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (
-    (d.action === "ceo_set_price" || d.action === "record_payment") &&
+    (d.action === "ceo_set_price" || d.action === "record_payment" || d.action === "delete_payment") &&
     !isSuper &&
     !hasPermission(user, "workflow.ceo") &&
     !hasPermission(user, "workflow.receptionist") &&
@@ -244,7 +247,36 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 1. RECORD PAYMENT & NOTIFY CLIENT
+  // 1A. DELETE / VOID PAYMENT
+  if (d.action === "delete_payment") {
+    const pid = d.paymentId || d.id;
+    const deleted = await deleteCloudPayment({
+      paymentId: pid,
+      actorName: user.fullName,
+      actorRole: user.roleName,
+    });
+    if (!deleted) {
+      return NextResponse.json({ error: "Payment receipt not found." }, { status: 404 });
+    }
+    logAudit({
+      user,
+      action: "WORKFLOW_DELETE_PAYMENT",
+      entityType: "cloud_payment",
+      entityId: pid,
+      details: {
+        receiptNumber: deleted.deletedPayment.receipt_number,
+        amount: deleted.deletedPayment.amount,
+        newPaymentStatus: deleted.request.payment_status,
+      },
+    });
+    return NextResponse.json({
+      ok: true,
+      deletedPayment: deleted.deletedPayment,
+      request: deleted.request,
+    });
+  }
+
+  // 1B. RECORD PAYMENT & NOTIFY CLIENT
   if (d.action === "record_payment") {
     if (!d.paymentAmount || d.paymentAmount <= 0) {
       return NextResponse.json({ error: "Please enter a valid payment amount." }, { status: 400 });
