@@ -16,9 +16,9 @@ export const metadata: Metadata = {
 export default async function QuotePage({
   searchParams,
 }: {
-  searchParams: Promise<{ service?: string }>;
+  searchParams: Promise<{ service?: string; frequency?: string; property?: string }>;
 }) {
-  const { service } = await searchParams;
+  const { service, frequency, property } = await searchParams;
   const settings = getCompanySettings();
   const services = getPublishedServices();
 
@@ -47,6 +47,8 @@ export default async function QuotePage({
               <QuoteRequestForm
                 services={services.map((s) => ({ id: s.id, name: s.name }))}
                 defaultService={service || ""}
+                defaultFrequency={frequency || ""}
+                defaultPropertyType={property || ""}
               />
             </div>
 

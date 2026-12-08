@@ -256,54 +256,83 @@ export async function POST(req: NextRequest) {
     });
 
     const settings = getCompanySettings();
-    const teamEmail = settings.email_quotations || settings.email_general;
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const teamEmail = settings.email_quotations || settings.email_general || "ecogreenlr@gmail.com";
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://eco-green-iota.vercel.app").replace(/\/$/, "");
+    const requestKind = d.isCorporateContract ? "Corporate Service Proposal Request" : "Service Quotation Request";
+    const officePhone = [settings.phone_primary, settings.phone_secondary].filter(Boolean).join(" / ") || "+231 888 603603 / +231 776 603603";
 
-    // 1. Automatically email the Ecogreen team
-    if (teamEmail) {
-      await sendBrandedEmail({
-        to: teamEmail,
-        subject: `New Quotation Request ${refNumber} — ${d.serviceName}`,
-        templateCode: "team_new_inquiry",
-        dedupKey: `team-sr-${refNumber}`,
-        html: buildEmailWrapper(
-          `New Quote Request Received (${refNumber})`,
-          `
-            <p>A new quotation request has been submitted on the Ecogreen website:</p>
-            <table style="width:100%; border-collapse:collapse; margin: 14px 0; font-size: 13px;">
-              <tr><td style="padding:6px 0; color:#68756D;">Reference:</td><td style="padding:6px 0; font-weight:700;">${refNumber}</td></tr>
-              <tr><td style="padding:6px 0; color:#68756D;">Client:</td><td style="padding:6px 0;">${d.fullName}${d.companyName ? ` (${d.companyName})` : ""}</td></tr>
-              <tr><td style="padding:6px 0; color:#68756D;">Phone / Email:</td><td style="padding:6px 0;">${d.phone}${d.email ? ` / ${d.email}` : ""}</td></tr>
-              <tr><td style="padding:6px 0; color:#68756D;">Service:</td><td style="padding:6px 0; font-weight:600;">${d.serviceName}</td></tr>
-              <tr><td style="padding:6px 0; color:#68756D;">Property &amp; Location:</td><td style="padding:6px 0;">${d.propertyType} — ${d.propertyLocation}</td></tr>
-              <tr><td style="padding:6px 0; color:#68756D;">Frequency:</td><td style="padding:6px 0;">${d.serviceFrequency}</td></tr>
-            </table>
-            ${d.additionalRequirements ? `<p><strong>Notes:</strong> ${d.additionalRequirements}</p>` : ""}
-            <p style="margin-top:18px;">
-              <a href="${siteUrl}/admin" style="background:#176B3A; color:#ffffff; padding:10px 18px; text-decoration:none; font-weight:600; display:inline-block;">
-                Review &amp; Approve in Admin Dashboard
-              </a>
-            </p>
-          `
-        ),
-      });
-    }
+    // 1. Automatically email the Ecogreen company inbox
+    await sendBrandedEmail({
+      to: teamEmail,
+      subject: `New ${requestKind} (${refNumber}) — ${d.fullName}${d.companyName ? ` / ${d.companyName}` : ""}`,
+      templateCode: "team_new_inquiry",
+      dedupKey: `team-sr-${refNumber}`,
+      html: buildEmailWrapper(
+        `New ${requestKind} Received (${refNumber})`,
+        `
+          <p>A new <strong>${requestKind.toLowerCase()}</strong> has been submitted on the EcoGreen website and logged in the Operations &amp; Approval Desk:</p>
+          <table style="width:100%; border-collapse:collapse; margin: 14px 0; font-size: 13px;">
+            <tr><td style="padding:6px 0; color:#68756D; width:36%;">Reference Number:</td><td style="padding:6px 0; font-weight:700; color:#176B3A;">${refNumber}</td></tr>
+            <tr><td style="padding:6px 0; color:#68756D;">Submitted By:</td><td style="padding:6px 0; font-weight:600;">${d.fullName}${d.companyName ? ` (${d.companyName})` : ""}</td></tr>
+            <tr><td style="padding:6px 0; color:#68756D;">Customer Type:</td><td style="padding:6px 0;">${d.customerType}</td></tr>
+            <tr><td style="padding:6px 0; color:#68756D;">Phone / WhatsApp:</td><td style="padding:6px 0;">${d.phone}${d.whatsapp ? ` / WhatsApp: ${d.whatsapp}` : ""}</td></tr>
+            <tr><td style="padding:6px 0; color:#68756D;">Email Address:</td><td style="padding:6px 0;">${d.email || "Not provided"}</td></tr>
+            <tr><td style="padding:6px 0; color:#68756D;">Preferred Contact:</td><td style="padding:6px 0;">${d.preferredContactMethod}</td></tr>
+            <tr><td style="padding:6px 0; color:#68756D;">Requested Service:</td><td style="padding:6px 0; font-weight:700;">${d.serviceName}</td></tr>
+            <tr><td style="padding:6px 0; color:#68756D;">Property &amp; Location:</td><td style="padding:6px 0;">${d.propertyType} — ${d.propertyLocation}${d.estimatedSize ? ` (${d.estimatedSize})` : ""}</td></tr>
+            <tr><td style="padding:6px 0; color:#68756D;">Service Frequency:</td><td style="padding:6px 0;">${d.serviceFrequency}</td></tr>
+            ${d.preferredDate ? `<tr><td style="padding:6px 0; color:#68756D;">Preferred Date:</td><td style="padding:6px 0;">${d.preferredDate}</td></tr>` : ""}
+          </table>
+          ${d.additionalRequirements ? `<div style="background:#F5F8F4; border-left:3px solid #176B3A; padding:12px; margin:12px 0;"><strong>Client Scope &amp; Notes:</strong><br/>${d.additionalRequirements}</div>` : ""}
+          <p style="margin-top:18px;">
+            <a href="${siteUrl}/admin" style="background:#176B3A; color:#ffffff; padding:11px 20px; text-decoration:none; font-weight:600; display:inline-block;">
+              Review &amp; Approve in Admin Dashboard
+            </a>
+          </p>
+        `
+      ),
+    });
 
-    // 2. Automatically email the customer confirmation
+    // 2. Automatically send a warm, professional confirmation letter to the submitter
     if (d.email) {
       await sendBrandedEmail({
         to: d.email,
-        subject: `Ecogreen Inquiry Confirmation — ${refNumber}`,
+        subject: `Thank You, ${d.fullName} — Your EcoGreen ${requestKind} (${refNumber}) Has Been Received`,
         templateCode: "inquiry_received",
         dedupKey: `cust-sr-${refNumber}`,
         html: buildEmailWrapper(
-          `We Received Your Request (${refNumber})`,
+          `Thank You for Reaching Out to EcoGreen`,
           `
-            <p>Dear ${d.fullName},</p>
-            <p>Thank you for contacting <strong>ECO-GREEN Environmental &amp; Waste Solutions Inc.</strong> Your quotation request for <strong>${d.serviceName}</strong> at <strong>${d.propertyLocation}</strong> has been received.</p>
-            <p><strong>Reference Number:</strong> ${refNumber}</p>
-            <p>Our operations team is reviewing your request and will prepare your formal quotation. Once approved, your quotation will be sent directly to this email and will also be available in your <a href="${siteUrl}/portal" style="color:#176B3A; font-weight:600;">Ecogreen Client Portal</a>.</p>
-            <p style="font-size:12px; color:#68756D;">Please note: This confirmation is not a final price or confirmed appointment until reviewed and approved by Ecogreen management.</p>
+            <p>Dear ${d.fullName}${d.companyName ? ` (${d.companyName})` : ""},</p>
+            <p>Warm greetings from <strong>ECO-GREEN Environmental &amp; Waste Solutions Inc.</strong></p>
+            <p>We are pleased to confirm that we have safely received your <strong>${requestKind.toLowerCase()}</strong>. Thank you for considering EcoGreen as your trusted partner for cleaner spaces and sustainable environmental care in Liberia.</p>
+
+            <div style="background:#F5F8F4; border:1px solid #DDE5DF; padding:16px; margin:18px 0;">
+              <p style="margin:0 0 10px 0; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#103D2B;">
+                Summary of Your ${d.isCorporateContract ? "Proposal Request" : "Quotation Request"}
+              </p>
+              <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                <tr><td style="padding:5px 0; color:#68756D; width:38%;">Reference Number:</td><td style="padding:5px 0; font-weight:700; color:#176B3A;">${refNumber}</td></tr>
+                <tr><td style="padding:5px 0; color:#68756D;">Requested Service:</td><td style="padding:5px 0; font-weight:600;">${d.serviceName}</td></tr>
+                <tr><td style="padding:5px 0; color:#68756D;">Property &amp; Location:</td><td style="padding:5px 0;">${d.propertyType} — ${d.propertyLocation}${d.estimatedSize ? ` (${d.estimatedSize})` : ""}</td></tr>
+                <tr><td style="padding:5px 0; color:#68756D;">Service Frequency:</td><td style="padding:5px 0;">${d.serviceFrequency}</td></tr>
+                ${d.preferredDate ? `<tr><td style="padding:5px 0; color:#68756D;">Preferred Start / Assessment Date:</td><td style="padding:5px 0;">${d.preferredDate}</td></tr>` : ""}
+                <tr><td style="padding:5px 0; color:#68756D;">Preferred Contact Method:</td><td style="padding:5px 0;">${d.preferredContactMethod}</td></tr>
+              </table>
+              ${d.additionalRequirements ? `<p style="margin:10px 0 0 0; padding-top:10px; border-top:1px solid #DDE5DF; font-size:12px; color:#202B25;"><strong>Your Notes:</strong> ${d.additionalRequirements}</p>` : ""}
+            </div>
+
+            <p><strong>What Happens Next?</strong></p>
+            <p>Our Monrovia operations team is reviewing your details and will reach out to you via <strong>${d.preferredContactMethod}</strong> if a brief site assessment is needed. Once your official ${d.isCorporateContract ? "corporate proposal" : "quotation"} is approved, we will send it directly to your email and WhatsApp along with your personal <strong>Client Portal</strong> login details so you can review, accept, and track every stage of your service.</p>
+
+            <p>If you have any immediate questions or additional information to share, please feel free to reply to this email or call our office at <strong>${officePhone}</strong>.</p>
+
+            <p style="margin-top:20px;">
+              Warm regards,<br/>
+              <strong>Client Services &amp; Operations Team</strong><br/>
+              ECO-GREEN Environmental &amp; Waste Solutions Inc.<br/>
+              <span style="font-size:12px; color:#68756D;">Crown Prince Plaza, Congo Town, Tubman Blvd, Monrovia, Liberia &bull; ${teamEmail}</span>
+            </p>
           `
         ),
       });

@@ -238,7 +238,23 @@ export function WastePlanChecker() {
 
               <div className="pt-4 border-t border-[#DCE3DE] flex flex-wrap items-center gap-3">
                 <Link
-                  href={`/quote?service=${encodeURIComponent(rec.serviceParam)}`}
+                  href={`/quote?service=${encodeURIComponent(rec.serviceParam)}&frequency=${encodeURIComponent(
+                    frequency === "Monthly Contract"
+                      ? "Monthly"
+                      : frequency === "One-Time / Project"
+                        ? "One-time service"
+                        : frequency
+                  )}&property=${encodeURIComponent(
+                    facility === "commercial"
+                      ? "Commercial Building / Plaza"
+                      : facility === "corporate"
+                        ? "Corporate Office"
+                        : facility === "healthcare"
+                          ? "Hospital / Clinic"
+                          : facility === "industrial"
+                            ? "Industrial Facility"
+                            : "Residential Home"
+                  )}`}
                   className="inline-flex items-center gap-2 bg-[#0D261C] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#176B3A] transition-colors"
                 >
                   <span>Request Quote for This Plan</span>

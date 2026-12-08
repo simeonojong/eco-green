@@ -6,12 +6,16 @@ import { CheckCircle2, Upload, ArrowRight, AlertCircle } from "lucide-react";
 interface QuoteRequestFormProps {
   services: { id: number; name: string }[];
   defaultService?: string;
+  defaultFrequency?: string;
+  defaultPropertyType?: string;
   isCorporate?: boolean;
 }
 
 export function QuoteRequestForm({
   services,
   defaultService = "",
+  defaultFrequency = "",
+  defaultPropertyType = "",
   isCorporate = false,
 }: QuoteRequestFormProps) {
   const [submitting, setSubmitting] = useState(false);
@@ -25,12 +29,14 @@ export function QuoteRequestForm({
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [serviceName, setServiceName] = useState(defaultService || services[0]?.name || "");
-  const [propertyType, setPropertyType] = useState(isCorporate ? "Commercial Building" : "Residential Home");
+  const [propertyType, setPropertyType] = useState(
+    defaultPropertyType || (isCorporate ? "Commercial Building / Plaza" : "Residential Home")
+  );
   const [propertyLocation, setPropertyLocation] = useState("");
   const [estimatedSize, setEstimatedSize] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
   const [serviceFrequency, setServiceFrequency] = useState(
-    isCorporate ? "Long-term contract" : "One-time service"
+    defaultFrequency || (isCorporate ? "Long-term contract" : "One-time service")
   );
   const [preferredContactMethod, setPreferredContactMethod] = useState("WhatsApp");
   const [additionalRequirements, setAdditionalRequirements] = useState("");
